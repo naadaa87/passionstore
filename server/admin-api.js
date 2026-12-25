@@ -20,6 +20,20 @@ const ROLE_WORDS = ['운영진', '부회장', '상단장', '학당장', '길잡�
 const SITE_SECTIONS_OWNER = ['contact', 'operator', 'fees', 'team', 'verification', 'url'];
 const SITE_SECTIONS_STAFF = ['jangnal'];
 
+// 아직 아무도 확인하지 않은 신청.
+// 장날 알림 신청은 접수될 때부터 상태가 'notify'라서, 접수 뒤 한 번도 손대지 않았으면(updated_at = created_at) 새 신청으로 봅니다.
+const UNSEEN = "(status = 'new' OR (status = 'notify' AND updated_at = created_at))";
+// 신청 화면의 칸
+const BOXES = {
+  todo: UNSEEN,
+  joining: "(type = 'apply' AND status IN ('contacted', 'interview', 'approved'))",
+  jangnal: "(type = 'jangnal' AND status = 'confirmed')",
+  notify: "(type = 'jangnal' AND status = 'notify')",
+  done: "(status IN ('joined', 'hold', 'declined', 'attended', 'no_show', 'canceled'))",
+};
+const PHONE_DIGITS = (col) => `REPLACE(REPLACE(REPLACE(${col}, '-', ''), ' ', ''), '.', '')`;
+const SAME_PHONE = `(SELECT COUNT(*) FROM applications b WHERE a.phone != '' AND ${PHONE_DIGITS('b.phone')} = ${PHONE_DIGITS('a.phone')}) AS same_phone`;
+
 const bool = (v) => (v === true || v === 1 || v === '1' || v === 'true' ? 1 : 0);
 const oneOf = (v, list, label) => {
   if (!list.includes(v)) throw new HttpError(400, 'invalid', `${label} 값이 올바르지 않습니다.`);
@@ -83,7 +97,7 @@ async function dispatch({ request, env, params }) {
     case 'POST me': return changePassword(ctx);
     case 'GET dashboard': return dashboard(ctx);
     case 'GET kpi': return kpi(ctx);
-    case 'GET counts': return json({ items: await all(db, "SELECT type, COUNT(*) AS n FROM applications WHERE status = 'new' GROUP BY type") });
+    case 'GET counts': return json({ unseen: (await first(db, `SELECT COUNT(*) AS n FROM applications WHERE ${UNSEEN}`)).n });
     case 'GET applications': return segs[1] ? getApplication(ctx) : listApplications(ctx);
     case 'PATCH applications': return updateApplication(ctx);
     case 'POST applications': return convertApplication(ctx);
@@ -179,9 +193,14 @@ async function changePassword({ db, request, admin }) {
 }
 
 /* ---------- 대시보드 ---------- */
-async function dashboard({ db, admin }) {
+async function dashboard({ db }) {
   const t = today();
-  const appCounts = await all(db, 'SELECT type, status, COUNT(*) AS n FROM applications GROUP BY type, status');
+  const apps = await first(db,
+    `SELECT SUM(CASE WHEN ${UNSEEN} THEN 1 ELSE 0 END) AS unseen,
+            SUM(CASE WHEN ${BOXES.joining} THEN 1 ELSE 0 END) AS joining,
+            SUM(CASE WHEN ${BOXES.jangnal} AND session < ? THEN 1 ELSE 0 END) AS attendance
+       FROM applications`, t);
+  const unseen = await all(db, `SELECT a.*, ${SAME_PHONE} FROM applications a WHERE ${UNSEEN} ORDER BY created_at DESC LIMIT 5`);
   const memberCounts = await all(db, 'SELECT tier, status, COUNT(*) AS n FROM members GROUP BY tier, status');
   const unassigned = await all(db,
     `SELECT id, name, times, joined_at FROM members
@@ -198,77 +217,61 @@ async function dashboard({ db, admin }) {
        FROM sangdans s LEFT JOIN members l ON l.id = s.leader_id
       WHERE s.status = 'open' ORDER BY s.slot, s.name`);
 
-  const feeDue = await all(db,
-    `SELECT id, name, fee_status, fee_paid_until FROM members
-      WHERE status = 'active' AND fee_status != 'exempt'
-        AND (fee_status = 'unpaid' OR fee_paid_until IS NULL OR fee_paid_until <= ?)
-      ORDER BY fee_paid_until LIMIT 20`, addDays(t, 14));
   const pausedReturn = await all(db,
     `SELECT id, name, paused_until FROM members WHERE status = 'paused' AND paused_until IS NOT NULL AND paused_until <= ? ORDER BY paused_until`, addDays(t, 14));
-
-  const since = addDays(t, -365);
-  const sources = await all(db,
-    `SELECT COALESCE(NULLIF(source, ''), '모름') AS source, COUNT(*) AS n FROM applications
-      WHERE type = 'apply' AND created_at >= ? GROUP BY 1 ORDER BY n DESC`, since);
 
   const jangnal = await all(db,
     `SELECT session, status, COUNT(*) AS n FROM applications WHERE type = 'jangnal' AND (session >= ? OR session = 'notify') GROUP BY session, status`, t);
 
-  const m90 = addDays(t, -90);
-  const meetingStats = await first(db,
-    `SELECT COUNT(*) AS total, SUM(chair_led) AS chair_led FROM meetings WHERE date >= ?`, m90);
-  const att = await first(db,
-    `SELECT SUM(a.present) AS present, COUNT(*) AS total FROM attendance a JOIN meetings g ON g.id = a.meeting_id WHERE g.date >= ?`, m90);
-
-  const recentApps = await all(db,
-    `SELECT id, type, status, name, session, created_at, data FROM applications WHERE status IN ('new','notify') ORDER BY created_at DESC LIMIT 8`);
-
-  const logs = admin.role === 'owner' ? await all(db, 'SELECT admin_name, action, target, at FROM logs ORDER BY id DESC LIMIT 8') : [];
-
   return json({
     today: t,
-    appCounts, memberCounts, unassigned, waitingBySlot, sangdans, feeDue, pausedReturn, sources, jangnal,
-    meetings: { total: meetingStats ? meetingStats.total || 0 : 0, chairLed: meetingStats ? meetingStats.chair_led || 0 : 0 },
-    attendance: { present: att ? att.present || 0 : 0, total: att ? att.total || 0 : 0 },
-    recentApps: recentApps.map((a) => ({ ...a, work: parseData(a.data).work || '', data: undefined })),
-    logs,
+    apps: { unseen: apps.unseen || 0, joining: apps.joining || 0, attendance: apps.attendance || 0 },
+    unseen: unseen.map(appItem),
+    memberCounts, unassigned, waitingBySlot, sangdans, pausedReturn, jangnal,
   });
 }
 
 /* ---------- 신청 ---------- */
+function appItem(r) {
+  const d = parseData(r.data);
+  return {
+    id: r.id, type: r.type, status: r.status, name: r.name, phone: r.phone, email: r.email,
+    session: r.session, sessionLabel: d.sessionLabel || '', source: r.source, memo: r.memo, member_id: r.member_id,
+    created_at: r.created_at, updated_at: r.updated_at, same_phone: r.same_phone || 0,
+    work: d.work || '', times: d.times || '', bizType: d.bizType || '', region: d.region || '',
+    question: d.question || '', message: d.message || '', consentCharter: d.consentCharter || '',
+  };
+}
+
 async function listApplications({ db, request }) {
   const u = new URL(request.url);
-  const type = u.searchParams.get('type') === 'jangnal' ? 'jangnal' : 'apply';
+  const asked = u.searchParams.get('type');
+  const type = asked === 'jangnal' || asked === 'apply' ? asked : '';
+  const box = Object.prototype.hasOwnProperty.call(BOXES, u.searchParams.get('box')) ? u.searchParams.get('box') : '';
   const st = u.searchParams.get('status') || '';
   const q = clip(u.searchParams.get('q'), 50);
   const session = clip(u.searchParams.get('session'), 30);
-  const where = ['type = ?'];
-  const args = [type];
+  const where = ['1 = 1'];
+  const args = [];
+  if (type) { where.push('type = ?'); args.push(type); }
+  if (box) where.push(BOXES[box]);
   const sts = st.split(',').filter(Boolean).slice(0, 8);
   if (sts.length) { where.push(`status IN (${sts.map(() => '?').join(',')})`); args.push(...sts); }
   if (session) { where.push('session = ?'); args.push(session); }
   if (q) { where.push('(name LIKE ? OR phone LIKE ? OR email LIKE ? OR data LIKE ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`); }
-  const rows = await all(db, `SELECT * FROM applications WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 500`, ...args);
-  const counts = await all(db, 'SELECT status, COUNT(*) AS n FROM applications WHERE type = ? GROUP BY status', type);
-  const sessions = type === 'jangnal' ? await all(db, "SELECT session, COUNT(*) AS n FROM applications WHERE type = 'jangnal' GROUP BY session ORDER BY session DESC LIMIT 60") : [];
-  return json({
-    counts, sessions,
-    items: rows.map((r) => {
-      const d = parseData(r.data);
-      return {
-        id: r.id, type: r.type, status: r.status, name: r.name, phone: r.phone, email: r.email,
-        session: r.session, sessionLabel: d.sessionLabel || '', source: r.source, memo: r.memo, member_id: r.member_id,
-        created_at: r.created_at, updated_at: r.updated_at,
-        work: d.work || '', times: d.times || '', bizType: d.bizType || '', region: d.region || '', roles: d.roles || '', question: d.question || '',
-      };
-    }),
-  });
+  const rows = await all(db, `SELECT a.*, ${SAME_PHONE} FROM applications a WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 500`, ...args);
+  const c = await first(db,
+    `SELECT COUNT(*) AS total, ${Object.keys(BOXES).map((k) => `SUM(CASE WHEN ${BOXES[k]} THEN 1 ELSE 0 END) AS ${k}`).join(', ')} FROM applications`);
+  const counts = { all: c.total || 0 };
+  Object.keys(BOXES).forEach((k) => { counts[k] = c[k] || 0; });
+  const sessions = await all(db, "SELECT session, COUNT(*) AS n FROM applications WHERE type = 'jangnal' GROUP BY session ORDER BY session DESC LIMIT 60");
+  return json({ counts, sessions, items: rows.map(appItem) });
 }
 
 async function getApplication({ db, segs }) {
-  const r = await first(db, 'SELECT * FROM applications WHERE id = ?', segs[1]);
+  const r = await first(db, `SELECT a.*, ${SAME_PHONE} FROM applications a WHERE id = ?`, segs[1]);
   if (!r) throw new HttpError(404, 'not_found', '신청서를 찾을 수 없습니다.');
-  return json({ item: { ...r, data: parseData(r.data) } });
+  return json({ item: { ...appItem(r), data: parseData(r.data) } });
 }
 
 async function updateApplication({ db, request, segs, admin }) {
@@ -280,6 +283,7 @@ async function updateApplication({ db, request, segs, admin }) {
   await run(db, 'UPDATE applications SET status = ?, memo = ?, updated_at = ? WHERE id = ?', statusVal, memo, now(), r.id);
   if (statusVal !== r.status) await log(db, admin, `${r.type === 'jangnal' ? '장날' : '가입'} 신청 상태 변경`, r.name, `${r.status} → ${statusVal}`);
   else if (memo !== r.memo) await log(db, admin, '신청 메모 수정', r.name);
+  else if (b.seen) await log(db, admin, '신청 확인', r.name);
   return json({ ok: true });
 }
 
@@ -305,8 +309,10 @@ async function convertApplication({ db, request, segs, admin }) {
   if (segs[2] !== 'convert') throw new HttpError(404, 'not_found', '없는 기능입니다.');
   const r = await first(db, 'SELECT * FROM applications WHERE id = ?', segs[1]);
   if (!r) throw new HttpError(404, 'not_found', '신청서를 찾을 수 없습니다.');
-  if (r.type !== 'apply') throw new HttpError(400, 'invalid', '가입 신청서만 상회원으로 등록할 수 있습니다.');
-  if (r.member_id) throw new HttpError(409, 'already', '이미 상회원으로 등록된 신청서입니다.');
+  if (r.member_id) throw new HttpError(409, 'already', '이미 회원으로 등록된 신청서입니다.');
+  const digits = String(r.phone || '').replace(/[-. ]/g, '');
+  const dup = digits ? await first(db, `SELECT name FROM members WHERE status != 'left' AND ${PHONE_DIGITS('phone')} = ?`, digits) : null;
+  if (dup) throw new HttpError(409, 'duplicate', `휴대전화 번호가 같은 회원(${dup.name})이 이미 명부에 있습니다. 회원 화면에서 확인해 주세요.`);
   const b = await readJson(request);
   const d = parseData(r.data);
   const tier = oneOf(b.tier || 'member', TIERS, '회원 구분');
@@ -321,7 +327,8 @@ async function convertApplication({ db, request, segs, admin }) {
     id, r.name, r.phone, r.email, clip(d.work, 500), clip(d.bizType, 40), clip(d.region, 60), clip(d.years, 20), clip(d.size, 30), clip(d.times, 60),
     tier, sangdanId, optDate(b.joined_at, '가입일') || today(), oneOf(b.fee_status || 'unpaid', FEES, '회비 상태'), optDate(b.fee_paid_until, '회비 납부 기한'),
     bool(b.verified), bool(b.charter_signed), bool(b.founding), r.source || '', r.id, t, t);
-  await run(db, "UPDATE applications SET status = 'joined', member_id = ?, updated_at = ? WHERE id = ?", id, t, r.id);
+  // 장날 신청으로 온 분은 장날 참석 상태를 그대로 두고 회원 번호만 잇습니다.
+  await run(db, 'UPDATE applications SET status = ?, member_id = ?, updated_at = ? WHERE id = ?', r.type === 'apply' ? 'joined' : r.status, id, t, r.id);
   await memberEvent(db, id, 'join', tier, optDate(b.joined_at, '가입일') || today()).run();
   await log(db, admin, '상회원 등록', r.name, sangdanId ? `상단 배정` : '상단 미배정');
   return json({ ok: true, id });

@@ -593,14 +593,12 @@ function join(site, ctx) {
     <section class="section" id="steps">
       <div class="wrap">
         <h2>가입 절차</h2>
+        <p class="lead">세 단계면 끝납니다. 분위기를 먼저 보고 싶다면 <a href="/jangnal">장날</a>에 손님으로 오셔도 좋습니다.</p>
         <div class="steps-art">
         <ol class="steps">
-          <li><strong>장날이나 상회보로 먼저 만나기</strong><span>필수는 아니지만, 분위기를 먼저 겪어 보시길 권합니다.</span></li>
           <li><strong>신청서 보내기</strong><span>이름, 연락처, 하는 일, 가능한 시간대를 적습니다. 3분이면 됩니다.</span></li>
-          <li><strong>15분 화상 인터뷰</strong><span>웰컴 담당 운영진이 3일 안에 연락드립니다. 가입 목적과 기대를 서로 확인합니다.</span></li>
-          <li><strong>사업자 확인</strong><span>사업자 상태를 조회하거나 프리랜서 소득을 확인합니다. 확인 뒤 서류 사본은 보관하지 않습니다.</span></li>
-          <li><strong>헌장 서약</strong><span>인터뷰 뒤 상회 헌장 일곱 가지 약속을 함께 읽고 서약합니다.</span></li>
-          <li><strong>개업식</strong><span>그달 개업식에서 상단장과 길잡이를 만나고, 첫 상단 날짜를 안내받습니다.</span></li>
+          <li><strong>15분 화상 인터뷰</strong><span>웰컴 담당 운영진이 3일 안에 연락드립니다. 하시는 일과 기대를 이야기하고, 이 자리에서 사업자 확인과 상회 헌장 서약까지 마칩니다. 확인한 서류의 사본은 보관하지 않습니다.</span></li>
+          <li><strong>가입 완료</strong><span>시간대가 맞는 상단과 첫 모임 날짜를 안내받습니다. 그달 개업식에서 상단장과 길잡이를 만납니다.</span></li>
         </ol>
         <div class="col-art">${scene('giljabi', { sizes: '(min-width: 900px) 380px, 100vw' })}</div>
         </div>

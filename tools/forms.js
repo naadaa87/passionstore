@@ -57,7 +57,7 @@ const jangnalForm = `
     <section class="section form-section" id="apply" aria-labelledby="apply-title">
       <div class="wrap">
         <h2 id="apply-title">장날 참가와 알림 신청</h2>
-        <p class="lead">회원이 아니어도 신청할 수 있습니다. 날짜가 정해지지 않았다면 알림만 받아 두셔도 됩니다.</p>
+        <p class="lead">회원이 아니어도 신청할 수 있습니다. 날짜가 정해지지 않았다면 알림만 받아 두셔도 됩니다. 열정상회에 가입하고 싶다면 <a href="/join#apply">가입 신청서</a>를 보내 주세요.</p>
         <div class="form-card">
           <form class="js-form" data-type="jangnal" novalidate>
             <div class="form-grid">

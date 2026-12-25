@@ -62,7 +62,7 @@
   function success(form, type, data) {
     var notifyOnly = type === 'jangnal' && data && data.session === 'notify';
     var msg = notifyOnly
-      ? '<h3>알림 신청을 받았습니다</h3><p>다음 장날 일정이 정해지면 문자로 알려 드립니다.</p>'
+      ? '<h3>알림 신청을 받았습니다</h3><p>다음 장날 일정이 정해지면 문자로 알려 드립니다.</p><p>알림 신청은 가입 신청과 다릅니다. 열정상회에 가입하고 싶다면 <a href="/join#apply">가입 신청서</a>도 보내 주세요.</p>'
       : type === 'jangnal'
       ? '<h3>장날 신청을 받았습니다</h3><p>장소와 시간을 문자로 다시 안내드립니다. 장날에서 뵙겠습니다.</p>'
       : '<h3>가입 신청서를 받았습니다</h3><p>웰컴 담당 운영진이 3일 안에 15분 화상 인터뷰 일정을 연락드립니다. 그 전에 <a href="/charter">상회 헌장</a>을 한 번 더 읽어 봐 주세요.</p>';

@@ -71,7 +71,7 @@ async function meetingCore(db, a, b) {
 async function applyCore(db, a, b) {
   const r = await first(db,
     `SELECT COUNT(*) AS n,
-            SUM(CASE WHEN status IN ('interview', 'approved', 'joined') THEN 1 ELSE 0 END) AS interviewed,
+            SUM(CASE WHEN status IN ('contacted', 'interview', 'approved', 'joined') THEN 1 ELSE 0 END) AS interviewed,
             SUM(CASE WHEN status = 'joined' THEN 1 ELSE 0 END) AS joined
        FROM applications WHERE type = 'apply' AND created_at >= ? AND created_at < ?`, startIso(a), endIso(b));
   return { applications: num(r.n), interviewed: num(r.interviewed), joined: num(r.joined) };

@@ -48,19 +48,12 @@
     Object.keys(obj).forEach(function (k) { if (obj[k] != null && obj[k] !== '') p.push(k + '=' + enc(obj[k])); });
     return p.length ? '?' + p.join('&') : '';
   };
-  // 받침에 맞춰 '으로/로'를 고릅니다(ㄹ 받침은 '로').
-  var ro = function (word) {
-    var code = String(word).charCodeAt(String(word).length - 1) - 0xac00;
-    if (code < 0 || code > 11171) return '로';
-    var jong = code % 28;
-    return jong && jong !== 8 ? '으로' : '로';
-  };
   var sum = function (arr, f) { return arr.reduce(function (a, x) { return a + (f ? f(x) : x); }, 0); };
 
   /* ---------- 이름표 ---------- */
   var L = {
-    apply: { new: '새 신청', contacted: '연락함', interview: '면담 예정', approved: '가입 승인', joined: '등록 완료', hold: '보류', declined: '거절' },
-    jangnal: { new: '접수', confirmed: '참석 확정', attended: '참석', no_show: '불참', canceled: '취소', notify: '알림만' },
+    apply: { new: '새 신청', contacted: '연락 중', interview: '연락 중', approved: '연락 중', joined: '회원 등록', hold: '보류', declined: '함께하지 않음' },
+    jangnal: { new: '새 신청', confirmed: '참석 확정', attended: '참석', no_show: '불참', canceled: '취소', notify: '소식 대기' },
     member: { active: '활동', paused: '휴회', left: '탈퇴' },
     tier: { member: '상회원', sarangbang: '사랑방 회원' },
     fee: { unpaid: '미납', paid: '납부', exempt: '면제' },
@@ -82,7 +75,7 @@
     ['avoid', '불편한 업종'], ['roles', '맡아 보고 싶은 역할'], ['message', '하고 싶은 말'], ['consentCharter', '헌장 동의'], ['consentPrivacy', '개인정보 동의'],
   ];
   var JANGNAL_FIELDS = [['sessionLabel', '참가할 장날'], ['work', '하는 일'], ['question', '이야기하고 싶은 고민'], ['consentPrivacy', '개인정보 동의']];
-  var sessionName = function (s, label) { return s === 'notify' ? '다음 장날 알림만' : (/^\d{4}-/.test(s || '') ? dayLabel(s) : (label || s || '')); };
+  var sessionName = function (s, label) { return s === 'notify' ? '다음 장날 알림' : (/^\d{4}-/.test(s || '') ? dayLabel(s) : (label || s || '')); };
 
   /* ---------- 서버와 주고받기 ---------- */
   function ApiError(message, code, status) { this.message = message; this.code = code; this.status = status; }
@@ -235,7 +228,7 @@
   });
 
   /* ---------- 공통 조각 ---------- */
-  var brand = function () { return '<a class="brand" href="#/"><span class="sign">열정상회</span><span>관리</span></a>'; };
+  var brand = function () { return '<a class="brand" href="#/"><img src="/assets/rebrand/wordmark.svg" alt="열정상회" width="102" height="28"><span>관리</span></a>'; };
   function head(title, o) {
     o = o || {};
     return '<div class="page-head"><div>' + (o.crumb ? '<div class="crumb"><a href="' + o.crumb[0] + '">' + h(o.crumb[1]) + '</a></div>' : '') +
@@ -258,13 +251,15 @@
         (t[2] != null ? '<span class="c">' + t[2] + '</span>' : '') + '</a>';
     }).join('') + '</nav>';
   }
+  // 이름·권한이 미리 채워진 토큰 만들기 화면을 엽니다. 저장소 하나만 고르면 됩니다.
+  var GH_NEW = 'https://github.com/settings/personal-access-tokens/new?name=passionstore-admin&description=' + encodeURIComponent('열정상회 관리자 화면') + '&expires_in=365&contents=write';
   var GH_GUIDE = '<div class="guide"><ol>' +
-    '<li>GitHub 오른쪽 위 프로필 → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>에서 <strong>Generate new token</strong>을 누릅니다.</li>' +
-    '<li><strong>Repository access</strong>는 <strong>Only select repositories</strong>를 골라 passionstore 저장소 하나만 지정하고, <strong>Permissions → Contents</strong>를 <strong>Read and write</strong>로 바꿉니다. 만료일은 1년 안으로 정해 두고, 만료되기 전에 새로 만들어 바꿔 넣습니다.</li>' +
-    '<li>Cloudflare 대시보드의 passionstore 프로젝트에서 <strong>설정(Settings) → 변수 및 비밀(Variables and Secrets)</strong>에 이름 <code>GITHUB_TOKEN</code>, 종류 <strong>비밀(Secret)</strong>로 토큰을 넣습니다.</li>' +
-    '<li><strong>배포(Deployments)</strong> 탭에서 마지막 배포를 다시 실행한 뒤 이 화면을 새로 고칩니다.</li></ol></div>';
+    '<li><strong>GitHub에서 토큰 만들기</strong><br><a class="btn btn-primary" href="' + GH_NEW + '" target="_blank" rel="noopener">토큰 만들기 화면 열기</a><br>이름과 권한은 채워져 있습니다. <strong>Repository access</strong>에서 <strong>Only select repositories</strong>를 누르고 passionstore만 고르세요. <strong>Permissions</strong>에 <strong>Contents: Read and write</strong>가 있는지 확인한 뒤 맨 아래 <strong>Generate token</strong>을 누르고, 나온 값을 복사합니다.</li>' +
+    '<li><strong>Cloudflare에 붙여 넣기</strong><br><a class="btn btn-line" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Cloudflare 열기</a><br>passionstore를 누르고 <strong>설정(Settings) → 변수 및 비밀(Variables and Secrets) → 추가</strong>로 갑니다. 종류는 <strong>비밀(Secret)</strong>, 이름은 <code>GITHUB_TOKEN</code>, 값은 방금 복사한 토큰입니다.</li>' +
+    '<li><strong>다시 배포하기</strong><br><strong>배포(Deployments)</strong> 탭에서 맨 위 배포의 <strong>다시 시도(Retry deployment)</strong>를 누릅니다. 1~2분 뒤 이 화면을 새로 고치면 끝입니다.</li></ol>' +
+    '<p class="muted">토큰은 비밀번호와 같습니다. 다른 사람이나 채팅에 보내지 마세요. 1년 뒤에는 새로 만들어 바꿔 넣습니다.</p></div>';
   function githubNeeded(title) {
-    return head(title) + '<div class="note"><p>이 화면에서 고친 내용은 홈페이지 저장소(GitHub)에 바로 기록되고, 1~2분 뒤 홈페이지에 반영됩니다. 아직 GitHub 연결이 설정되지 않았습니다. 아래 순서대로 한 번만 연결해 주세요.</p></div>' + GH_GUIDE;
+    return head(title) + '<div class="note"><p>여기서 고친 내용이 홈페이지에 나타나려면 GitHub를 연결해야 합니다. 처음 한 번만 하면 장날 일정, 상회보, 사이트 정보를 모두 쓸 수 있습니다. 신청과 회원 관리는 연결하지 않아도 됩니다.</p></div>' + GH_GUIDE;
   }
 
   /* ---------- 처음 화면들 ---------- */
@@ -378,27 +373,29 @@
   }
 
   /* ---------- 틀 ---------- */
+  // 날마다 쓰는 메뉴는 위에, 가끔 쓰는 메뉴는 접어서 아래에 둡니다.
   var NAV = [
-    { title: '운영', items: [['', '오늘 할 일'], ['kpi', '운영 지표'], ['applications', '가입 신청', 'apply'], ['jangnal-apps', '장날 신청', 'jangnal'], ['members', '회원 명부'], ['sangdans', '상단']] },
-    { title: '홈페이지', items: [['schedule', '장날 일정'], ['journal', '상회보'], ['settings', '사이트 정보']] },
-    { title: '회장 전용', owner: true, items: [['accounts', '관리자 계정'], ['logs', '활동 기록'], ['data', '개인정보 관리']] },
+    { title: '', items: [['', '오늘 할 일'], ['inbox', '신청', true], ['members', '회원'], ['sangdans', '상단(소모임)'], ['schedule', '장날 일정']] },
+    { title: '홈페이지 글과 정보', fold: true, items: [['journal', '상회보'], ['settings', '사이트 정보']] },
+    { title: '지표와 관리', fold: true, items: [['kpi', '운영 지표'], ['accounts', '관리자 계정', false, true], ['logs', '활동 기록', false, true], ['data', '개인정보 관리', false, true]] },
   ];
 
   function startApp() {
     var me = state.me;
     app.innerHTML = '<div class="layout">' +
       '<aside class="side" id="side">' + brand() +
-      '<nav aria-label="관리 메뉴">' + NAV.filter(function (g) { return !g.owner || me.role === 'owner'; }).map(function (g) {
-        return '<div class="nav-group"><h2>' + h(g.title) + '</h2><ul>' + g.items.map(function (it) {
+      '<nav aria-label="관리 메뉴">' + NAV.map(function (g) {
+        var list = '<ul>' + g.items.filter(function (it) { return !it[3] || me.role === 'owner'; }).map(function (it) {
           return '<li><a href="#/' + it[0] + '" data-nav="' + it[0] + '"><span>' + h(it[1]) + '</span>' +
-            (it[2] ? '<span class="badge-n" data-count="' + it[2] + '" hidden></span>' : '') + '</a></li>';
-        }).join('') + '</ul></div>';
+            (it[2] ? '<span class="badge-n" data-count hidden></span>' : '') + '</a></li>';
+        }).join('') + '</ul>';
+        return g.fold ? '<details class="nav-group"><summary>' + h(g.title) + '</summary>' + list + '</details>' : '<div class="nav-group">' + list + '</div>';
       }).join('') + '</nav>' +
       '<div class="side-foot"><div class="who">' + h(me.name) + '<small>' + h(me.duty && me.duty !== '회장' ? me.duty + ' · ' + L.role[me.role] : L.role[me.role]) + '</small></div>' +
       '<div class="links"><a href="#/me">내 계정</a><button type="button" data-logout>로그아웃</button></div>' +
       '<div class="links"><a href="/" target="_blank" rel="noopener">홈페이지 열기</a></div></div>' +
       '</aside><div class="main-col"><header class="topbar">' + brand() +
-      '<button class="menu-btn" type="button" data-menu aria-controls="side" aria-expanded="false">메뉴</button></header>' +
+      '<button class="menu-btn" type="button" data-menu aria-controls="side" aria-expanded="false">메뉴 <span class="badge-n" data-count hidden></span></button></header>' +
       '<main id="view" tabindex="-1"></main></div></div>';
     $('[data-logout]', app).addEventListener('click', logout);
     $('[data-menu]', app).addEventListener('click', function () { toggleMenu(true); });
@@ -424,13 +421,10 @@
 
   function refreshCounts() {
     api('counts').then(function (d) {
-      var by = {};
-      d.items.forEach(function (r) { by[r.type] = r.n; });
       $$('[data-count]').forEach(function (b) {
-        var n = by[b.getAttribute('data-count')] || 0;
-        b.textContent = n;
-        b.hidden = !n;
-        b.setAttribute('aria-label', '새로 들어온 신청 ' + n + '건');
+        b.textContent = d.unseen;
+        b.hidden = !d.unseen;
+        b.setAttribute('aria-label', '새 신청 ' + d.unseen + '건');
       });
     }).catch(function () {});
   }
@@ -451,8 +445,11 @@
     var query = new URLSearchParams(qi < 0 ? '' : raw.slice(qi + 1));
     var key = parts[0] || '';
     $$('[data-nav]').forEach(function (a) {
-      if (a.getAttribute('data-nav') === key) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+      if (a.getAttribute('data-nav') === key) {
+        a.setAttribute('aria-current', 'page');
+        var fold = a.closest('details');
+        if (fold) fold.open = true;
+      } else a.removeAttribute('aria-current');
     });
     toggleMenu(false);
     var view = $('#view');
@@ -485,105 +482,62 @@
      ====================================================================== */
   ROUTES[''] = function (c) {
     return api('dashboard').then(function (d) {
-      var ac = function (type, sts) {
-        var list = sts.split(',');
-        return sum(d.appCounts.filter(function (r) { return r.type === type && list.indexOf(r.status) >= 0; }), function (r) { return r.n; });
-      };
       var mc = function (st, tier) {
         return sum(d.memberCounts.filter(function (r) { return (!st || r.status === st) && (!tier || r.tier === tier); }), function (r) { return r.n; });
       };
-      var stale = d.sangdans.filter(function (s) { return !s.last_meeting || daysAgo(s.last_meeting) > 21; });
+      var isOld = function (s) { return !s.last_meeting || daysAgo(s.last_meeting) > 21; };
+      var stale = d.sangdans.filter(isOld);
 
+      /* ----- 새 신청 ----- */
+      var fresh = d.unseen.length
+        ? cardList(d.unseen) + (d.apps.unseen > d.unseen.length ? '<p class="more-row"><a href="#/inbox">나머지 ' + (d.apps.unseen - d.unseen.length) + '건 더 보기</a></p>' : '')
+        : empty('새로 들어온 신청이 없습니다.', '홈페이지에서 신청이 들어오면 여기에 가장 먼저 나타납니다. <a href="#/inbox?box=all">지난 신청 보기</a>');
+
+      /* ----- 이어서 할 일(있는 것만) ----- */
       var todos = [
-        { n: ac('apply', 'new'), t: '새 가입 신청에 연락하기', s: '접수한 순서대로 먼저 연락해 면담 날짜를 잡습니다.', href: '#/applications?status=new', base: true },
-        { n: ac('apply', 'contacted,interview'), t: '면담을 앞두었거나 결과를 정리할 신청', href: '#/applications?status=contacted,interview', base: true },
-        { n: ac('apply', 'approved'), t: '가입을 승인하고 명부 등록이 남은 신청', href: '#/applications?status=approved', base: true },
-        { n: ac('jangnal', 'new'), t: '장날 신청 확인하기', s: '참석을 확정하면 장소와 준비할 것을 안내합니다.', href: '#/jangnal-apps?status=new', base: true },
-        { n: d.unassigned.length, t: '상단 배정을 기다리는 상회원', s: '희망 시간대가 맞는 상단에 넣거나, 사람이 모이면 새 상단을 엽니다.', href: '#/members?status=active&tier=member&sangdan=none', base: true },
+        { n: d.apps.joining, t: '연락 중인 가입 신청', s: '15분 인터뷰를 마쳤다면 회원으로 등록합니다.', href: '#/inbox?box=joining' },
+        { n: d.apps.attendance, t: '지난 장날의 참석 여부 적기', s: '참석과 불참만 눌러 정리하면 됩니다.', href: '#/inbox?box=jangnal' },
+        { n: d.unassigned.length, t: '상단을 기다리는 회원', s: '시간대가 맞는 상단에 넣거나, 사람이 모이면 새 상단을 엽니다.', href: '#/members?status=active&tier=member&sangdan=none' },
+        { n: stale.length, t: '3주 넘게 모임 기록이 없는 상단', s: stale.map(function (s) { return s.name; }).join(', '), href: '#/sangdans', amber: true },
+        { n: d.pausedReturn.length, t: '2주 안에 휴회가 끝나는 회원', s: '돌아오기 전에 상단장과 함께 연락해 둡니다.', href: '#/members?status=paused', amber: true },
       ];
       SLOTS.forEach(function (slot) {
         var n = d.waitingBySlot[slot] || 0;
-        if (n >= 5) todos.push({ n: n, t: slot + ' 시간대 대기자가 ' + n + '명입니다', s: '다섯 명 이상 모이면 새 상단을 열 수 있습니다.', href: '#/sangdans/new?slot=' + enc(slot), amber: true });
+        if (n >= 5) todos.push({ n: n, t: slot + '에 모일 수 있는 회원이 다섯 명을 넘었습니다', s: '새 상단을 열 수 있습니다.', href: '#/sangdans/new?slot=' + enc(slot), amber: true });
       });
-      if (stale.length) todos.push({ n: stale.length, t: '3주 넘게 모임 기록이 없는 상단', s: stale.map(function (s) { return s.name; }).join(', '), href: '#/sangdans', amber: true });
-      if (d.pausedReturn.length) todos.push({ n: d.pausedReturn.length, t: '2주 안에 휴회가 끝나는 회원', s: '복귀 전에 상단장과 함께 연락해 둡니다.', href: '#/members?status=paused', amber: true });
+      todos = todos.filter(function (t) { return t.n > 0; });
+      var ledger = todos.length ? '<ul class="ledger">' + todos.map(function (t) {
+        return '<li class="' + (t.amber ? 'amber' : '') + '"><a href="' + t.href + '"><span class="n">' + t.n + '</span>' +
+          '<span class="t">' + h(t.t) + (t.s ? '<small>' + h(t.s) + '</small>' : '') + '</span><span class="go">보기</span></a></li>';
+      }).join('') + '</ul>' : '<p class="muted">밀린 일이 없습니다.</p>';
 
-      var activeTodos = todos.filter(function (t) { return t.n > 0; });
-      var quiet = todos.filter(function (t) { return !t.n && t.base; });
-      var ledger = '<ul class="ledger">' + activeTodos.concat(quiet).map(function (t) {
-        return '<li class="' + (!t.n ? 'quiet' : t.amber ? 'amber' : '') + '"><a href="' + t.href + '"><span class="n">' + t.n + '</span>' +
-          '<span class="t">' + h(t.t) + (t.s && t.n ? '<small>' + h(t.s) + '</small>' : '') + '</span><span class="go">보기</span></a></li>';
-      }).join('') + '</ul>' + (activeTodos.length ? '' : '<p class="all-clear">지금 바로 처리할 일은 없습니다.</p>');
+      /* ----- 모임 ----- */
+      var sangdanBox = d.sangdans.length ? '<ul class="mini-list">' + d.sangdans.map(function (s) {
+        return '<li><span><a href="#/sangdans/' + enc(s.id) + '">' + h(s.name) + '</a> <span class="muted">' + s.member_count + '/' + s.capacity + '명</span></span>' +
+          '<span class="' + (isOld(s) ? 'flag' : 'muted') + '">' + (s.last_meeting ? h(dayLabel(s.last_meeting)) + ' 모임' : '모임 기록 없음') + '</span></li>';
+      }).join('') + '</ul>' : '<p class="muted">아직 만든 상단이 없습니다. 회원이 다섯 명쯤 모이면 <a href="#/sangdans/new">첫 상단을 만들어</a> 보세요.</p>';
 
-      // 운영 건강
-      var chairRate = pct(d.meetings.chairLed, d.meetings.total);
-      var attRate = pct(d.attendance.present, d.attendance.total);
-      var srcTotal = sum(d.sources, function (r) { return r.n; });
-      var via = sum(d.sources.filter(function (r) { return /회장|운영진/.test(r.source); }), function (r) { return r.n; });
-      var viaRate = pct(via, srcTotal);
-      var maxSrc = Math.max.apply(null, d.sources.map(function (r) { return r.n; }).concat([1]));
-      var health = '<div class="health">' +
-        '<div class="item"><h3>활동 중인 회원 <b>' + mc('active') + '</b></h3><p>상회원 ' + mc('active', 'member') + '명 · 사랑방 회원 ' + mc('active', 'sarangbang') + '명 · 휴회 ' + mc('paused') + '명</p></div>' +
-        '<div class="item"><h3>회장이 직접 진행한 상단 모임 <b>' + (chairRate == null ? '–' : chairRate + '%') + '</b></h3>' +
-        (d.meetings.total ? '<div class="meter' + (chairRate > 30 ? ' amber' : '') + '"><i style="width:' + chairRate + '%"></i></div><p>최근 90일 모임 ' + d.meetings.total + '번 가운데 ' + d.meetings.chairLed + '번. 상단장과 회원이 진행하는 모임이 많을수록 회장이 빠져도 모임이 돌아갑니다.</p>'
-          : '<p>상단 모임을 기록하면 여기에 나타납니다.</p>') + '</div>' +
-        '<div class="item"><h3>상단 모임 출석률 <b>' + (attRate == null ? '–' : attRate + '%') + '</b></h3>' +
-        (d.attendance.total ? '<div class="meter"><i style="width:' + attRate + '%"></i></div><p>최근 90일 출석 기록 기준입니다.</p>' : '<p>모임 기록에 출석을 체크하면 계산됩니다.</p>') + '</div>' +
-        '<div class="item"><h3>가입 신청 경로 <b>' + srcTotal + '</b></h3>' +
-        (srcTotal ? '<ul class="bars">' + d.sources.slice(0, 7).map(function (r) {
-          return '<li class="' + (/회장|운영진/.test(r.source) ? 'hi' : '') + '"><span>' + h(r.source) + '</span><span class="bar"><i style="width:' + Math.round((r.n * 100) / maxSrc) + '%"></i></span><span>' + r.n + '</span></li>';
-        }).join('') + '</ul><p>' + (viaRate >= 50
-          ? '최근 1년 신청의 ' + viaRate + '%가 회장·운영진을 통해 들어왔습니다. 장날, 상회보, 회원 추천으로 들어오는 길을 넓힐 때입니다.'
-          : '회장·운영진을 통한 신청은 ' + (viaRate || 0) + '%입니다. 여러 경로로 고르게 들어오고 있습니다.') + '</p>'
-          : '<p>가입 신청이 들어오면 경로별로 나타납니다.</p>') + '</div>' +
-        '</div>';
-
-      // 상단 현황
-      var sangdanTable = d.sangdans.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>상단</th><th>시간대</th><th class="n">인원</th><th>상단장</th><th>마지막 모임</th></tr></thead><tbody>' +
-        d.sangdans.map(function (s) {
-          var old = !s.last_meeting || daysAgo(s.last_meeting) > 21;
-          return '<tr class="go" data-href="#/sangdans/' + enc(s.id) + '"><td class="strong" data-label="상단"><a href="#/sangdans/' + enc(s.id) + '">' + h(s.name) + '</a></td>' +
-            '<td data-label="시간대">' + h(s.slot || '-') + '</td><td class="n" data-label="인원">' + s.member_count + ' / ' + s.capacity + '</td>' +
-            '<td data-label="상단장">' + (s.leader_name ? h(s.leader_name) : '<span class="flag">정하지 않음</span>') + '</td>' +
-            '<td data-label="마지막 모임">' + (s.last_meeting ? '<span class="' + (old ? 'flag' : '') + '">' + h(dayLabel(s.last_meeting)) + '</span>' : '<span class="flag">기록 없음</span>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>'
-        : empty('아직 만든 상단이 없습니다.', '<a href="#/sangdans/new">첫 상단 만들기</a>');
-
-      // 장날 신청
       var bySession = {};
       d.jangnal.forEach(function (r) {
         var k = r.session || '';
-        bySession[k] = bySession[k] || { total: 0, confirmed: 0, fresh: 0 };
+        bySession[k] = bySession[k] || { total: 0, confirmed: 0 };
         if (r.status !== 'canceled') bySession[k].total += r.n;
         if (r.status === 'confirmed' || r.status === 'attended') bySession[k].confirmed += r.n;
-        if (r.status === 'new') bySession[k].fresh += r.n;
       });
       var sessKeys = Object.keys(bySession).filter(function (k) { return k !== 'notify'; }).sort();
-      var jangnalBox = (sessKeys.length || bySession.notify) ? '<ul class="mini-list">' + sessKeys.map(function (k) {
-        var s = bySession[k];
-        return '<li><a href="#/jangnal-apps?session=' + enc(k) + '">' + h(sessionName(k)) + '</a><span class="muted">신청 ' + s.total + '명 · 확정 ' + s.confirmed + '명' + (s.fresh ? ' · <span class="flag">확인 전 ' + s.fresh + '명</span>' : '') + '</span></li>';
-      }).join('') + (bySession.notify ? '<li><a href="#/jangnal-apps?session=notify">다음 장날 알림만 받기</a><span class="muted">' + bySession.notify.total + '명</span></li>' : '') + '</ul>'
-        : '<p class="muted">다가오는 장날 신청이 아직 없습니다.</p>';
+      var waiting = bySession.notify ? bySession.notify.total : 0;
+      var jangnalBox = (sessKeys.length || waiting ? '<ul class="mini-list">' + sessKeys.map(function (k) {
+        return '<li><a href="#/inbox?box=all&session=' + enc(k) + '">' + h(sessionName(k)) + '</a><span class="muted">신청 ' + bySession[k].total + '명, 확정 ' + bySession[k].confirmed + '명</span></li>';
+      }).join('') + (waiting ? '<li><a href="#/inbox?box=notify">다음 장날 소식을 기다리는 분</a><span class="muted">' + waiting + '명</span></li>' : '') + '</ul>' : '<p class="muted">다가오는 장날 신청이 아직 없습니다.</p>') +
+        (state.info.github ? '' : '<p class="muted">장날 날짜를 홈페이지에 올리려면 GitHub를 한 번 연결해야 합니다. <a href="#/schedule">연결 방법 보기</a></p>');
 
-      var recent = d.recentApps.length ? '<ul class="mini-list">' + d.recentApps.map(function (a) {
-        var href = a.type === 'apply' ? '#/applications/' + enc(a.id) : '#/jangnal-apps?session=' + enc(a.session || '');
-        return '<li><span><a href="' + href + '">' + h(a.name) + '</a> <span class="muted">' + (a.type === 'apply' ? '가입' : '장날') + (a.work ? ' · ' + h(a.work.slice(0, 24)) : '') + '</span></span><span class="muted">' + h(stamp(a.created_at)) + '</span></li>';
-      }).join('') + '</ul>' : '<p class="muted">새로 들어온 신청이 없습니다.</p>';
-
-      var logs = isOwner() && d.logs.length ? '<section class="block"><h2 class="sec">최근 활동 <small><a href="#/logs">전체 기록</a></small></h2><ul class="mini-list">' + d.logs.map(function (l) {
-        return '<li><span>' + h(l.admin_name) + ' · ' + h(l.action) + (l.target ? ' <span class="muted">' + h(l.target) + '</span>' : '') + '</span><span class="muted">' + h(stamp(l.at)) + '</span></li>';
-      }).join('') + '</ul></section>' : '';
-
-      var v = c.put(head('오늘 할 일', { desc: dayLabel(d.today) + ' 기준입니다. 숫자를 누르면 해당 목록으로 갑니다.' }) +
-        '<div class="dash"><div>' +
-        '<section class="block">' + ledger + '</section>' +
-        '<section class="block"><h2 class="sec">상단 현황 <small><a href="#/sangdans">상단 관리</a></small></h2>' + sangdanTable + '</section>' +
-        '<section class="block"><h2 class="sec">장날 신청 <small><a href="#/schedule">장날 일정</a></small></h2>' + jangnalBox + '</section>' +
-        '</div><div>' +
-        '<section class="block"><h2 class="sec">운영 건강</h2>' + health + '</section>' +
-        '<section class="block"><h2 class="sec">새로 들어온 신청</h2>' + recent + '</section>' + logs +
-        '</div></div>', '오늘 할 일');
-      if (v) goRows(v);
+      c.put(head('오늘 할 일', { desc: dayLabel(d.today) }) +
+        '<section class="block"><h2 class="sec"><span>새 신청' + (d.apps.unseen ? ' <span class="badge-n">' + d.apps.unseen + '</span>' : '') + '</span><small><a href="#/inbox">신청 전체 보기</a></small></h2>' + fresh + '</section>' +
+        '<div class="dash block"><section><h2 class="sec">이어서 할 일</h2>' + ledger + '</section>' +
+        '<div><section><h2 class="sec">상단 <small><a href="#/sangdans">모두 보기</a></small></h2>' + sangdanBox + '</section>' +
+        '<section class="block"><h2 class="sec">장날 <small><a href="#/schedule">일정</a></small></h2>' + jangnalBox + '</section>' +
+        '<section class="block"><h2 class="sec">회원 <small><a href="#/members">명부</a></small></h2><p class="muted">활동 ' + mc('active') + '명, 휴회 ' + mc('paused') + '명</p></section></div></div>', '오늘 할 일');
+      bindCards(d.unseen);
       refreshCounts();
     });
   };
@@ -912,7 +866,7 @@
         '<div class="kpi-tiles small four">' +
         tile('방문에서 가입 신청까지', rate(ratio(A[3].n, A[0].n)), plain('방문 ' + fmt(A[0].n) + '회 → 신청 ' + fmt(A[3].n) + '건')) +
         tile('신청에서 가입까지', rate(ratio(A[5].n, A[3].n)), delta(ratio(F.applyCur.joined, F.applyCur.applications), ratio(F.applyPrev.joined, F.applyPrev.applications), 'p')) +
-        tile('신청부터 명부 등록까지', F.leadDays == null ? '–' : fmt1(F.leadDays) + '<small>일</small>', plain('이 기간에 등록한 회원 평균')) +
+        tile('신청부터 회원 등록까지', F.leadDays == null ? '–' : fmt1(F.leadDays) + '<small>일</small>', plain('이 기간에 등록한 회원 평균')) +
         tile('회장·운영진을 통한 신청', rate(ratio(viaChair, appTotal)), plain('신청 ' + appTotal + '건 가운데 ' + viaChair + '건')) +
         '</div>' +
         '<div class="kpi-2">' +
@@ -921,7 +875,7 @@
           { label: '가입 안내 페이지를 본 방문', n: A[1].n },
           { label: '신청서를 쓰기 시작한 방문', n: A[2].n },
           { label: '신청서 접수', n: A[3].n },
-          { label: '면담까지 진행', n: A[4].n, hint: '면담 예정·승인·등록 완료' },
+          { label: '연락까지 진행', n: A[4].n, hint: '연락 중인 신청과 회원 등록' },
           { label: '회원 등록', n: A[5].n },
         ]) + '</div>' +
         '<div class="kpi-card"><h3>장날 신청 흐름</h3>' + funnel([
@@ -934,7 +888,7 @@
         '</div>' +
         '<div class="kpi-card"><h3>가입 신청 경로<small>신청서의 ‘알게 된 경로’</small></h3>' +
         rankBars(F.appSources.map(function (r) { return { label: r.source, n: r.n, share: ratio(r.n, appTotal) }; }), { empty: '이 기간에 들어온 가입 신청이 없습니다.' }) + '</div>' +
-        '<p class="kpi-foot">신청서 접수 뒤 단계는 이 기간에 들어온 신청이 지금 어느 단계까지 갔는지로 셉니다. 최근 신청은 아직 면담 전이라 숫자가 작게 보일 수 있습니다.</p>' +
+        '<p class="kpi-foot">신청서 접수 뒤 단계는 이 기간에 들어온 신청이 지금 어느 단계까지 갔는지로 셉니다. 최근 신청은 아직 연락 전이라 숫자가 작게 보일 수 있습니다.</p>' +
         '</section>';
 
       /* ----- 회원 ----- */
@@ -1065,51 +1019,197 @@
   };
 
   /* ======================================================================
-     가입 신청
+     신청 (가입, 장날 참가, 장날 알림을 한 곳에서)
      ====================================================================== */
-  ROUTES.applications = function (c) {
+  var BOX = [
+    ['todo', '새 신청', '아직 아무도 확인하지 않은 신청입니다.'],
+    ['joining', '가입 진행 중', '연락한 가입 신청입니다. 15분 인터뷰를 마치면 회원으로 등록합니다.'],
+    ['jangnal', '장날 참석 예정', '참석을 확정한 분들입니다. 장날이 끝나면 참석과 불참을 눌러 정리합니다.'],
+    ['notify', '장날 소식 대기', '다음 장날 날짜가 정해지면 알려 드릴 분들입니다.'],
+    ['done', '마무리', '회원으로 등록했거나 처리가 끝난 신청입니다.'],
+    ['all', '전체', '지금까지 들어온 모든 신청입니다.'],
+  ];
+  var isNotify = function (a) { return a.type === 'jangnal' && a.session === 'notify'; };
+  var isUnseen = function (a) { return a.status === 'new' || (a.status === 'notify' && a.updated_at === a.created_at); };
+  var kindName = function (a) { return a.type === 'apply' ? '가입 신청' : isNotify(a) ? '장날 알림 신청' : '장날 참가 신청'; };
+  var isJoining = function (a) { return a.type === 'apply' && ['contacted', 'interview', 'approved'].indexOf(a.status) >= 0; };
+  var statusChip = function (a) { return isUnseen(a) ? '<span class="chip st-new">새 신청</span>' : chip(a.type === 'apply' ? 'apply' : 'jangnal', a.status); };
+
+  // 상황에 맞는 문자 초안
+  function draftText(a) {
+    var hi = '안녕하세요, ' + a.name + '님. 열정상회입니다. ';
+    if (a.type === 'apply') return hi + '가입 신청서 잘 받았습니다. 15분 정도 화상으로 이야기를 나누고 싶은데, 편하신 날짜와 시간을 두세 개 알려 주시면 맞춰 보겠습니다.';
+    if (isNotify(a)) return hi + '장날 알림 신청 잘 받았습니다. 다음 장날 날짜가 정해지면 문자로 알려 드리겠습니다. 모임에 바로 가입하고 싶으시면 아래에서 신청하실 수 있습니다. ' + location.origin + '/join#apply';
+    return hi + sessionName(a.session, a.sessionLabel) + ' 장날 참가 신청 잘 받았습니다. 자리를 맡아 두었고, 장소는 다시 안내드리겠습니다.';
+  }
+  var smsHref = function (a) { return 'sms:' + String(a.phone || '').replace(/[^0-9+]/g, '') + '?&body=' + enc(draftText(a)); };
+
+  function copyText(text, done) {
+    var old = function () {
+      var t = document.createElement('textarea');
+      t.value = text;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.focus();
+      t.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { /* 무시 */ }
+      t.remove();
+      toast(ok ? done : '복사하지 못했습니다. 내용을 길게 눌러 복사해 주세요.', !ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(done); }, old);
+    else old();
+  }
+
+  function contactLinks(a) {
+    var out = [];
+    if (a.phone) {
+      out.push('<a href="tel:' + h(a.phone.replace(/[^0-9+]/g, '')) + '">' + h(a.phone) + '</a>');
+      out.push('<a href="' + h(smsHref(a)) + '">문자 쓰기</a>');
+      out.push('<button type="button" class="link-btn" data-copy="' + h(a.id) + '">문자 내용 복사</button>');
+    }
+    if (a.email) out.push('<a href="mailto:' + h(a.email) + '">' + h(a.email) + '</a>');
+    return '<p class="contact">' + out.join('') + '</p>';
+  }
+
+  // 가입 신청이 지금 어느 단계인지
+  function joinSteps(a) {
+    if (a.type !== 'apply' || a.status === 'declined' || a.status === 'hold') return '';
+    var at = a.member_id || a.status === 'joined' ? 3 : isJoining(a) ? 1 : 0;
+    return '<ol class="mini-steps" aria-label="가입 단계">' + ['연락하기', '15분 인터뷰', '회원 등록'].map(function (t, i) {
+      return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"' + (i === at ? ' aria-current="step"' : '') + '>' + t + '</li>';
+    }).join('') + '</ol>';
+  }
+
+  // 지금 할 수 있는 일만 버튼으로
+  function actionButtons(a) {
+    var b = function (act, label, main) {
+      return '<button type="button" class="btn ' + (main ? 'btn-primary' : 'btn-line') + '" data-act="' + act + '" data-id="' + h(a.id) + '">' + label + '</button>';
+    };
+    var out = [];
+    if (a.type === 'apply') {
+      if (a.member_id) return '<a class="btn btn-line" href="#/members/' + enc(a.member_id) + '">회원 정보 보기</a>';
+      if (a.status === 'new') out = [b('contacted', '연락했어요', true), b('convert', '회원으로 등록'), b('declined', '함께하지 않기')];
+      else if (isJoining(a)) out = [b('convert', '회원으로 등록', true), b('declined', '함께하지 않기')];
+      else out = [b('contacted', '다시 진행하기')];
+      return out.join('');
+    }
+    if (a.status === 'notify') { if (isUnseen(a)) out.push(b('seen', '확인했어요', true)); }
+    else if (a.status === 'new') out.push(b('confirmed', '참석 확정', true), b('canceled', '취소'));
+    else if (a.status === 'confirmed') {
+      if (a.session <= todayStr()) out.push(b('attended', '참석', true), b('no_show', '불참'));
+      else out.push(b('canceled', '취소'));
+    }
+    out.push(a.member_id ? '<a class="btn btn-line" href="#/members/' + enc(a.member_id) + '">회원 정보 보기</a>' : b('convert', '회원으로 등록'));
+    return out.join('');
+  }
+
+  function appCard(a) {
+    var say = a.type === 'apply' ? a.message : a.question;
+    var meta = [a.region, a.bizType, a.times].filter(Boolean).join(', ');
+    return '<li class="app-card">' +
+      '<div class="who"><span class="kind k-' + (a.type === 'apply' ? 'join' : 'jang') + '">' + kindName(a) + '</span>' +
+      '<h3><a href="#/inbox/' + enc(a.id) + '">' + h(a.name) + '</a></h3>' + (isUnseen(a) ? '' : statusChip(a)) +
+      '<span class="when">' + h(stamp(a.created_at)) + '</span></div>' +
+      '<div class="what">' + (a.type === 'jangnal' && !isNotify(a) ? '<p class="strong">' + h(sessionName(a.session, a.sessionLabel)) + ' 장날</p>' : '') +
+      '<p>' + h(a.work || '하는 일을 적지 않았습니다.') + '</p>' + (say ? '<p class="say">' + h(say) + '</p>' : '') +
+      (meta ? '<p class="muted">' + h(meta) + '</p>' : '') +
+      (a.same_phone > 1 ? '<p class="flag">같은 번호로 들어온 신청이 ' + a.same_phone + '건 있습니다.</p>' : '') +
+      (a.memo ? '<p class="muted">메모: ' + h(a.memo) + '</p>' : '') + contactLinks(a) + '</div>' +
+      '<div class="acts">' + joinSteps(a) + '<div class="row">' + actionButtons(a) + '</div></div></li>';
+  }
+  var cardList = function (items) { return '<ul class="app-list">' + items.map(appCard).join('') + '</ul>'; };
+
+  var ACT_DONE = {
+    seen: '확인했습니다. 장날 소식 대기 목록에 있습니다.', contacted: '가입 진행 중으로 옮겼습니다. 인터뷰를 마치면 회원으로 등록해 주세요.', declined: '마무리로 옮겼습니다.',
+    confirmed: '참석을 확정했습니다.', attended: '참석으로 적었습니다.', no_show: '불참으로 적었습니다.', canceled: '취소로 적었습니다.',
+  };
+  function bindCards(items) {
+    var view = $('#view');
+    var byId = {};
+    items.forEach(function (a) { byId[a.id] = a; });
+    $$('[data-copy]', view).forEach(function (b) {
+      b.addEventListener('click', function () { copyText(draftText(byId[b.getAttribute('data-copy')]), '문자 내용을 복사했습니다.'); });
+    });
+    $$('[data-act]', view).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = byId[b.getAttribute('data-id')];
+        var act = b.getAttribute('data-act');
+        if (state.dirty) { toast('적고 있는 메모를 먼저 저장해 주세요.', true); return; }
+        if (act === 'convert') { convertDialog(a); return; }
+        var go = act === 'declined'
+          ? ask({ title: a.name + '님과 함께하지 않기로 할까요?', body: '<p>본인에게 자동으로 알림이 가지 않습니다. 필요하면 직접 연락해 주세요. 나중에 마무리 목록에서 다시 진행할 수 있습니다.</p>', ok: '마무리하기' })
+          : Promise.resolve(true);
+        go.then(function (ok) {
+          if (!ok) return;
+          return busy(b, '저장하는 중…', function () {
+            return api('applications/' + enc(a.id), { method: 'PATCH', body: act === 'seen' ? { seen: true } : { status: act } });
+          }).then(function () { toast(ACT_DONE[act]); refreshCounts(); rerender(); });
+        }).catch(fail);
+      });
+    });
+  }
+
+  ROUTES.inbox = function (c) {
     if (c.parts[0]) return viewApplication(c, c.parts[0]);
-    var status = c.query.get('status') || '';
+    var box = c.query.get('box') || 'todo';
+    if (!BOX.some(function (b) { return b[0] === box; })) box = 'todo';
+    var session = c.query.get('session') || '';
     var q = c.query.get('q') || '';
-    return api('applications' + qs({ type: 'apply', status: status, q: q })).then(function (d) {
-      var cnt = {};
-      d.counts.forEach(function (r) { cnt[r.status] = r.n; });
-      var n = function (k) { return k.split(',').reduce(function (a, s) { return a + (cnt[s] || 0); }, 0); };
-      var total = sum(d.counts, function (r) { return r.n; });
-      var t = [['', '전체', total], ['new', '새 신청', n('new')], ['contacted,interview', '연락·면담', n('contacted,interview')], ['approved', '가입 승인', n('approved')],
-        ['joined', '등록 완료', n('joined')], ['hold', '보류', n('hold')], ['declined', '거절', n('declined')]];
-      var rows = d.items.map(function (a) {
-        var href = '#/applications/' + enc(a.id);
-        return '<tr class="go" data-href="' + href + '"><td data-label="접수" class="tabular">' + h(stamp(a.created_at)) + '</td>' +
-          '<td class="strong" data-label="이름"><a href="' + href + '">' + h(a.name) + '</a><span class="sub">' + h(a.region) + '</span></td>' +
-          '<td class="clip" data-label="하는 일"><span>' + h(a.work) + '</span></td>' +
-          '<td data-label="형태">' + h(a.bizType) + '</td>' +
-          '<td data-label="시간대">' + h(a.times || '-') + '</td>' +
-          '<td data-label="경로">' + h(a.source || '-') + '</td>' +
-          '<td data-label="상태">' + chip('apply', a.status) + '</td></tr>';
-      }).join('');
-      var v = c.put(head('가입 신청', {
-        desc: '홈페이지 가입 신청서로 들어온 내용입니다. 연락 → 면담 → 승인 → 회원 등록 순서로 상태를 바꿔 가며 처리합니다.',
-        actions: isOwner() ? '<a class="btn btn-line" href="/api/admin/export?kind=applications">목록 내려받기(CSV)</a>' : '',
-      }) + tabs(t, status, function (k) { return '#/applications' + qs({ status: k, q: q }); }) +
-        '<div class="toolbar"><form class="search" data-search><input name="q" type="search" value="' + h(q) + '" placeholder="이름, 연락처, 하는 일" aria-label="신청 검색"><button class="btn btn-line">찾기</button></form>' +
-        '<span class="spacer"></span><span class="result-count">' + d.items.length + '건</span></div>' +
-        (d.items.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>접수</th><th>이름</th><th>하는 일</th><th>형태</th><th>시간대</th><th>경로</th><th>상태</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-          : empty(q ? '찾는 신청이 없습니다.' : status ? '이 상태의 신청이 없습니다.' : '아직 들어온 가입 신청이 없습니다.', total ? '' : '홈페이지 가입 신청서(/join)로 신청이 들어오면 여기에 쌓입니다.')), '가입 신청');
+    // 찾기는 어느 칸에 있든 나오도록 전체에서 찾습니다.
+    if (q) box = 'all';
+    return api('applications' + qs({ box: box === 'all' ? '' : box, session: session, q: q })).then(function (d) {
+      var info = BOX.filter(function (b) { return b[0] === box; })[0];
+      var bulk = '';
+      if (box === 'notify' && d.items.length) {
+        bulk = '<div class="note plain bulk"><p><strong>' + d.items.length + '명이 다음 장날 소식을 기다립니다.</strong> 날짜가 정해지면 번호를 복사해 문자 앱에 붙여 넣으세요. 받는 분들끼리 번호가 보이지 않게 한 명씩 따로 보내 주세요.</p>' +
+          '<div class="row"><button type="button" class="btn btn-line" data-phones>전화번호 모두 복사</button><button type="button" class="btn btn-line" data-notice>안내 문구 복사</button></div></div>';
+      }
+      var blank = q ? empty('찾는 신청이 없습니다.', '<a href="#/inbox?box=all">전체 보기</a>')
+        : box === 'todo' ? empty('새로 들어온 신청이 없습니다.', d.counts.all ? '<a href="#/inbox?box=all">지난 신청 보기</a>' : '홈페이지에서 신청이 들어오면 여기에 나타납니다.')
+        : empty('여기에 해당하는 신청이 없습니다.');
+      var v = c.put(head('신청', { desc: session ? h(sessionName(session)) + ' 장날 신청만 보고 있습니다. <a href="#/inbox">모든 신청 보기</a>' : h(info[2]) }) +
+        tabs(BOX.map(function (b) { return [b[0], b[1], d.counts[b[0]]]; }), box, function (k) { return '#/inbox?box=' + k; }) +
+        '<div class="toolbar"><form class="search" data-search><input name="q" type="search" value="' + h(q) + '" placeholder="이름, 연락처, 하는 일" aria-label="신청 찾기"><button class="btn btn-line">찾기</button></form></div>' +
+        bulk + (d.items.length ? cardList(d.items) : blank), '신청');
       if (!v) return;
-      goRows(v);
+      bindCards(d.items);
       $('[data-search]', v).addEventListener('submit', function (e) {
         e.preventDefault();
-        location.hash = '#/applications' + qs({ status: status, q: $('[name=q]', e.target).value.trim() });
+        var word = $('[name=q]', e.target).value.trim();
+        location.hash = '#/inbox' + (word ? '?q=' + enc(word) : '');
       });
+      if (bulk) {
+        $('[data-phones]', v).addEventListener('click', function () {
+          var seen = {};
+          var list = d.items.map(function (a) { return String(a.phone || '').trim(); }).filter(function (p) {
+            var k = p.replace(/\D/g, '');
+            if (!k || seen[k]) return false;
+            seen[k] = true;
+            return true;
+          });
+          copyText(list.join('\n'), '전화번호 ' + list.length + '개를 복사했습니다.');
+        });
+        $('[data-notice]', v).addEventListener('click', function () {
+          copyText('안녕하세요, 열정상회입니다. 기다려 주신 다음 장날이 정해졌습니다.\n날짜: \n장소: \n참가 신청: ' + location.origin + '/jangnal#apply', '안내 문구를 복사했습니다. 날짜와 장소를 채워 보내 주세요.');
+        });
+      }
     });
   };
 
+  // 예전 주소로 들어와도 새 화면으로 이어 줍니다.
+  function moved(c) {
+    var s = c.query.get('session');
+    history.replaceState(null, '', c.parts[0] ? '#/inbox/' + enc(c.parts[0]) : '#/inbox' + (s ? '?box=all&session=' + enc(s) : ''));
+    return route();
+  }
+  ROUTES.applications = moved;
+  ROUTES['jangnal-apps'] = moved;
+
   function factsHtml(item, fields) {
     var d = item.data || {};
-    var rows = [['이름', h(item.name)],
-      ['휴대전화', item.phone ? '<a href="tel:' + h(item.phone.replace(/[^0-9+]/g, '')) + '">' + h(item.phone) + '</a>' : '-'],
-      ['이메일', item.email ? '<a href="mailto:' + h(item.email) + '">' + h(item.email) + '</a>' : '-']];
+    var rows = [];
     fields.forEach(function (f) { if (d[f[0]]) rows.push([f[1], h(d[f[0]])]); });
     rows.push(['알게 된 경로', h(item.source || '-')]);
     rows.push(['접수', h(stamp(item.created_at))]);
@@ -1120,38 +1220,42 @@
     return api('applications/' + enc(id)).then(function (r) {
       var a = r.item;
       var isApply = a.type === 'apply';
-      var back = isApply ? ['#/applications', '가입 신청'] : ['#/jangnal-apps', '장날 신청'];
-      var statusList = opts(isApply ? 'apply' : 'jangnal');
-      var aside = '<div class="aside-box"><h2>처리 상태</h2><form data-status>' +
-        fld('상태', sel('status', a.status, statusList)) +
-        fld('운영진 메모', ta('memo', a.memo, 'rows="5" placeholder="연락한 날짜, 면담 내용, 다음에 할 일"')) +
-        '<div class="form-actions"><button class="btn btn-primary">저장</button></div></form></div>';
-      if (isApply && !a.member_id && a.status !== 'declined') {
-        aside += '<div class="aside-box"><h2>회원으로 등록</h2><p class="muted" style="margin:0 0 12px">면담을 마치고 가입이 정해지면 회원 명부에 올립니다. 신청서 내용이 그대로 옮겨집니다.</p>' +
-          '<button type="button" class="btn btn-primary" data-convert>회원 명부에 올리기</button></div>';
-      }
-      if (a.member_id) aside += '<div class="aside-box"><h2>회원 명부</h2><p style="margin:0">이미 등록된 신청입니다. <a href="#/members/' + enc(a.member_id) + '">회원 정보 보기</a></p></div>';
-      if (isOwner()) aside += '<p style="margin-top:14px"><button type="button" class="btn btn-ghost-danger" data-del>이 신청서 삭제</button></p>';
+      var statusList = isApply
+        ? [['new', '새 신청'], ['contacted', '연락 중'], ['hold', '보류'], ['declined', '함께하지 않음']]
+        : isNotify(a) ? [['notify', '소식 대기'], ['canceled', '취소']] : opts('jangnal').filter(function (o) { return o[0] !== 'notify'; });
+      var cur = isJoining(a) ? 'contacted' : a.status;
+      var aside = '<div class="aside-box"><h2>다음 할 일</h2>' + joinSteps(a) + '<div class="acts-col">' + actionButtons(a) + '</div></div>' +
+        '<div class="aside-box"><form data-memo>' + fld('메모', ta('memo', a.memo, 'rows="4" placeholder="연락한 날짜, 인터뷰 약속, 나눈 이야기"')) +
+        '<div class="form-actions"><button class="btn btn-line">메모 저장</button></div></form></div>';
+      var extra = (isApply && a.member_id ? '' : fld('상태 직접 바꾸기', sel('status', cur, statusList, 'data-status'), { hint: '버튼을 잘못 눌렀을 때 씁니다.' })) +
+        (isOwner() ? '<p><button type="button" class="btn btn-ghost-danger" data-del>이 신청서 삭제</button></p>' : '');
+      if (extra) aside += '<details class="fold"><summary>상태 바꾸기, 삭제</summary>' + extra + '</details>';
 
-      var v = c.put(head(a.name, { crumb: back, desc: chip(isApply ? 'apply' : 'jangnal', a.status) + ' ' + (isApply ? '가입 신청' : '장날 신청 · ' + h(sessionName(a.session, a.data.sessionLabel))) }) +
-        '<div class="detail"><div>' + factsHtml(a, isApply ? APPLY_FIELDS : JANGNAL_FIELDS) + '</div><div>' + aside + '</div></div>', a.name);
+      var v = c.put(head(a.name, { crumb: ['#/inbox', '신청'], desc: statusChip(a) + ' ' + kindName(a) + (isApply || isNotify(a) ? '' : ', ' + h(sessionName(a.session, a.sessionLabel))) }) +
+        contactLinks(a) + (a.same_phone > 1 ? '<p class="flag">같은 번호로 들어온 신청이 ' + a.same_phone + '건 있습니다. <a href="#/inbox?q=' + enc(a.phone) + '">함께 보기</a></p>' : '') +
+        '<div class="detail act-first"><div>' + factsHtml(a, isApply ? APPLY_FIELDS : JANGNAL_FIELDS) + '</div><div>' + aside + '</div></div>', a.name);
       if (!v) return;
-      var f = $('[data-status]', v);
+      bindCards([a]);
+      var f = $('[data-memo]', v);
       trackDirty(f);
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         busy($('button', f), '저장하는 중…', function () {
           return api('applications/' + enc(id), { method: 'PATCH', body: readForm(f) });
-        }).then(function () { state.dirty = false; toast('저장했습니다.'); refreshCounts(); rerender(); }).catch(fail);
+        }).then(function () { state.dirty = false; toast('메모를 저장했습니다.'); refreshCounts(); rerender(); }).catch(fail);
       });
-      var cv = $('[data-convert]', v);
-      if (cv) cv.addEventListener('click', function () { convertDialog(a); });
+      var st = $('[data-status]', v);
+      if (st) st.addEventListener('change', function () {
+        if (state.dirty) { st.value = cur; toast('적고 있는 메모를 먼저 저장해 주세요.', true); return; }
+        api('applications/' + enc(id), { method: 'PATCH', body: { status: st.value } }).then(function () { toast('상태를 바꿨습니다.'); refreshCounts(); rerender(); })
+          .catch(function (e) { st.value = cur; fail(e); });
+      });
       var del = $('[data-del]', v);
       if (del) del.addEventListener('click', function () {
         ask({ title: '신청서를 삭제할까요?', body: '<p>' + h(a.name) + '님의 신청서와 메모가 모두 지워지고 되돌릴 수 없습니다.</p>', ok: '삭제', danger: true }).then(function (ok) {
           if (!ok) return;
           api('applications/' + enc(id), { method: 'DELETE' }).then(function () {
-            state.dirty = false; toast('신청서를 삭제했습니다.'); refreshCounts(); location.hash = back[0];
+            state.dirty = false; toast('신청서를 삭제했습니다.'); refreshCounts(); location.hash = '#/inbox';
           }).catch(fail);
         });
       });
@@ -1159,7 +1263,7 @@
   }
 
   function sangdanOptions(list, current, wantTimes) {
-    return [['', '나중에 배정']].concat(list.filter(function (s) { return s.status === 'open' || s.id === current; }).map(function (s) {
+    return [['', '나중에 정하기']].concat(list.filter(function (s) { return s.status === 'open' || s.id === current; }).map(function (s) {
       var full = s.member_count >= s.capacity && s.id !== current;
       var match = wantTimes && s.slot && wantTimes.indexOf(s.slot) >= 0;
       return [s.id, s.name + ' · ' + (s.slot || '시간대 미정') + ' · ' + s.member_count + '/' + s.capacity + '명' + (full ? ' (정원 참)' : '') + (match ? ' · 희망 시간대' : '')];
@@ -1168,16 +1272,17 @@
 
   function convertDialog(a) {
     api('sangdans').then(function (sd) {
-      var times = a.data.times || '';
+      var times = a.times || '';
       formDialog({
-        title: a.name + '님을 회원 명부에 올리기',
+        title: a.name + '님을 회원으로 등록하기',
+        intro: a.type === 'apply' ? '신청서 내용이 회원 명부로 그대로 옮겨집니다.' : '장날 신청으로 들어온 분입니다. 본인에게 가입할 뜻이 있는지 확인한 뒤 등록해 주세요.',
         body: '<div class="form-grid">' +
-          fld('구분', sel('tier', 'member', opts('tier'))) +
-          fld('상단', sel('sangdan_id', '', sangdanOptions(sd.items, '', times)), { hint: times ? '희망 시간대: ' + h(times) : '희망 시간대를 적지 않았습니다.' }) +
-          fld('가입일', inp('joined_at', todayStr(), 'type="date"')) +
-          '<div class="full checks">' + chk('verified', false, '사업자 확인을 마쳤습니다') + chk('charter_signed', !!a.data.consentCharter, '헌장 서약을 받았습니다') + chk('founding', false, '창립 상회원') + '</div>' +
-          '</div>',
-        ok: '명부에 올리기',
+          '<div class="full checks">' + chk('verified', false, '사업자 또는 프리랜서 소득을 확인했습니다') + chk('charter_signed', !!a.consentCharter, '상회 헌장 서약을 받았습니다') + '</div>' +
+          fld('상단', sel('sangdan_id', '', sangdanOptions(sd.items, '', times)), { full: true, hint: times ? '희망 시간대: ' + h(times) : '아직 정하지 않았다면 그대로 두세요.' }) +
+          '</div><details class="fold"><summary>가입일, 회원 구분 바꾸기</summary><div class="form-grid">' +
+          fld('가입일', inp('joined_at', todayStr(), 'type="date"')) + fld('회원 구분', sel('tier', 'member', opts('tier'))) +
+          '<div class="full checks">' + chk('founding', false, '창립 상회원') + '</div></div></details>',
+        ok: '회원으로 등록',
         onOpen: function (f) {
           var tier = $('[name=tier]', f);
           var sd2 = $('[name=sangdan_id]', f);
@@ -1186,7 +1291,7 @@
         submit: function (v) {
           return api('applications/' + enc(a.id) + '/convert', { method: 'POST', body: v }).then(function (r) {
             state.dirty = false;
-            toast('회원 명부에 올렸습니다.');
+            toast(a.name + '님을 회원으로 등록했습니다.');
             refreshCounts();
             location.hash = '#/members/' + enc(r.id);
           });
@@ -1194,57 +1299,6 @@
       });
     }).catch(fail);
   }
-
-  /* ======================================================================
-     장날 신청
-     ====================================================================== */
-  ROUTES['jangnal-apps'] = function (c) {
-    if (c.parts[0]) return viewApplication(c, c.parts[0]);
-    var status = c.query.get('status') || '';
-    var session = c.query.get('session') || '';
-    var q = c.query.get('q') || '';
-    return api('applications' + qs({ type: 'jangnal', status: status, session: session, q: q })).then(function (d) {
-      var cnt = {};
-      d.counts.forEach(function (r) { cnt[r.status] = r.n; });
-      var total = sum(d.counts, function (r) { return r.n; });
-      var t = [['', '전체', total]].concat(opts('jangnal').map(function (o) { return [o[0], o[1], cnt[o[0]] || 0]; }));
-      var sessionOpts = [['', '모든 장날']].concat(d.sessions.map(function (s) { return [s.session, sessionName(s.session) + ' (' + s.n + ')']; }));
-      var rows = d.items.map(function (a) {
-        return '<tr><td data-label="접수" class="tabular">' + h(stamp(a.created_at)) + '</td>' +
-          '<td data-label="장날">' + h(sessionName(a.session, a.sessionLabel)) + '</td>' +
-          '<td class="strong" data-label="이름"><a href="#/jangnal-apps/' + enc(a.id) + '">' + h(a.name) + '</a><span class="sub">' + h(a.phone) + (a.email ? ' · ' + h(a.email) : '') + '</span></td>' +
-          '<td class="clip" data-label="하는 일"><span>' + h(a.work) + '</span></td>' +
-          '<td class="clip" data-label="고민"><span>' + h(a.question || '-') + '</span></td>' +
-          '<td data-label="경로">' + h(a.source || '-') + '</td>' +
-          '<td data-label="상태">' + sel('st', a.status, opts('jangnal'), 'data-id="' + h(a.id) + '" aria-label="' + h(a.name) + ' 상태"') + '</td></tr>';
-      }).join('');
-      var v = c.put(head('장날 신청', {
-        desc: '장날 참가 신청과 다음 장날 알림 신청입니다. 상태를 바꾸면 바로 저장됩니다.',
-        actions: (isOwner() ? '<a class="btn btn-line" href="/api/admin/export?kind=jangnal">목록 내려받기(CSV)</a>' : '') + '<a class="btn btn-line" href="#/schedule">장날 일정 고치기</a>',
-      }) + tabs(t, status, function (k) { return '#/jangnal-apps' + qs({ status: k, session: session, q: q }); }) +
-        '<div class="toolbar">' + sel('session', session, sessionOpts, 'aria-label="장날 고르기" data-session') +
-        '<form class="search" data-search><input name="q" type="search" value="' + h(q) + '" placeholder="이름, 연락처" aria-label="신청 검색"><button class="btn btn-line">찾기</button></form>' +
-        '<span class="spacer"></span><span class="result-count">' + d.items.length + '명</span></div>' +
-        (d.items.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>접수</th><th>장날</th><th>이름·연락처</th><th>하는 일</th><th>이야기하고 싶은 고민</th><th>경로</th><th>상태</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-          : empty(total ? '조건에 맞는 신청이 없습니다.' : '아직 들어온 장날 신청이 없습니다.', total ? '' : '장날 일정에서 상태를 “신청 받는 중”으로 두면 홈페이지 신청서에 날짜가 나타납니다.')), '장날 신청');
-      if (!v) return;
-      $('[data-session]', v).addEventListener('change', function (e) { location.hash = '#/jangnal-apps' + qs({ status: status, session: e.target.value, q: q }); });
-      $('[data-search]', v).addEventListener('submit', function (e) {
-        e.preventDefault();
-        location.hash = '#/jangnal-apps' + qs({ status: status, session: session, q: $('[name=q]', e.target).value.trim() });
-      });
-      $$('select[data-id]', v).forEach(function (s) {
-        var prev = s.value;
-        s.addEventListener('change', function () {
-          s.disabled = true;
-          api('applications/' + enc(s.getAttribute('data-id')), { method: 'PATCH', body: { status: s.value } }).then(function () {
-            prev = s.value; s.disabled = false; toast(s.closest('tr').querySelector('.strong a').textContent + '님을 “' + L.jangnal[s.value] + '”' + ro(L.jangnal[s.value]) + ' 바꿨습니다.');
-            refreshCounts();
-          }).catch(function (e) { s.value = prev; s.disabled = false; fail(e); });
-        });
-      });
-    });
-  };
 
   /* ======================================================================
      회원 명부
@@ -1274,7 +1328,7 @@
       }).join('');
       var sangdanOpts = [['', '모든 상단'], ['none', '상단 미배정']].concat(sds.map(function (s) { return [s.id, s.name]; }));
       var v = c.put(head('회원 명부', {
-        desc: '상회원과 사랑방 회원의 명부입니다. 가입 신청에서 “회원 명부에 올리기”를 누르면 여기에 추가됩니다.',
+        desc: '상회원과 사랑방 회원의 명부입니다. 신청에서 “회원으로 등록”을 누르면 여기에 추가됩니다.',
         actions: (isOwner() ? '<a class="btn btn-line" href="/api/admin/export?kind=members">명부 내려받기(CSV)</a>' : '') + '<a class="btn btn-primary" href="#/members/new">회원 직접 등록</a>',
       }) + tabs(t, status, function (k) { return link({ status: k }); }) +
         '<div class="toolbar">' + sel('tier', tier, [['', '모든 구분']].concat(opts('tier')), 'aria-label="구분" data-f="tier"') +
@@ -1282,7 +1336,7 @@
         '<form class="search" data-search><input name="q" type="search" value="' + h(q) + '" placeholder="이름, 연락처, 하는 일, 메모" aria-label="회원 검색"><button class="btn btn-line">찾기</button></form>' +
         '<span class="spacer"></span><span class="result-count">' + d.items.length + '명</span></div>' +
         (d.items.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>이름</th><th>하는 일</th><th>구분</th><th>상단</th><th>역할</th><th>가입일</th><th>상태</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-          : empty(q || tier || sangdan || fee ? '조건에 맞는 회원이 없습니다.' : '명부에 회원이 없습니다.', '<a href="#/applications?status=approved">가입 승인한 신청 보기</a>')), '회원 명부');
+          : empty(q || tier || sangdan || fee ? '조건에 맞는 회원이 없습니다.' : '명부에 회원이 없습니다.', '<a href="#/inbox">신청 보기</a>')), '회원 명부');
       if (!v) return;
       goRows(v);
       $$('[data-f]', v).forEach(function (s) {
@@ -1303,34 +1357,36 @@
       var form = '<form data-member novalidate><div class="form-grid">' +
         fld('이름', inp('name', m.name, 'required autocomplete="off"')) +
         fld('휴대전화', inp('phone', m.phone, 'type="tel" autocomplete="off"')) +
+        fld('하는 일', ta('work', m.work, 'rows="2"'), { full: true }) +
+        fld('상단', sel('sangdan_id', m.sangdan_id || '', sangdanOptions(sds, m.sangdan_id, m.times)), { full: true, hint: m.times ? '희망 시간대: ' + h(m.times) : '사랑방 회원은 상단에 들어가지 않습니다.' }) +
+        '<div class="full checks">' + chk('verified', !!m.verified, '사업자 확인을 마쳤습니다') + chk('charter_signed', !!m.charter_signed, '헌장 서약을 받았습니다') + '</div>' +
+        fld('메모', ta('memo', m.memo, 'rows="3" placeholder="인터뷰 내용, 소개해 줄 만한 회원, 챙길 일"'), { full: true }) +
+        '</div><details class="fold"><summary>자세한 정보(이메일, 지역, 역할, 가입일 등)</summary><div class="form-grid">' +
         fld('이메일', inp('email', m.email, 'type="email" autocomplete="off"')) +
         fld('주로 일하는 지역', inp('region', m.region)) +
-        fld('하는 일', ta('work', m.work, 'rows="2"'), { full: true }) +
         fld('사업 형태', sel('biz_type', m.biz_type || '', [['', '선택']].concat(BIZ))) +
         fld('업력', sel('years', m.years || '', [['', '선택']].concat(YEARS))) +
         fld('함께 일하는 사람', sel('size', m.size || '', [['', '선택']].concat(SIZES))) +
         group('참석하기 좋은 시간대', multi('times', times, SLOTS)) +
-        '</div><h2 class="sec" style="margin-top:28px">상회 활동</h2><div class="form-grid">' +
-        fld('구분', sel('tier', m.tier, opts('tier'))) +
-        fld('상태', sel('status', m.status, opts('member'))) +
-        fld('상단', sel('sangdan_id', m.sangdan_id || '', sangdanOptions(sds, m.sangdan_id, m.times)), { hint: '사랑방 회원은 상단에 들어가지 않습니다.' }) +
-        fld('휴회 끝나는 날', inp('paused_until', m.paused_until, 'type="date"'), { hint: '휴회는 한 번에 3개월까지입니다.' }) +
         group('맡은 역할', multi('roles', roles, ROLES), { full: true }) +
+        fld('회원 구분', sel('tier', m.tier, opts('tier'))) +
         fld('가입일', inp('joined_at', m.joined_at, 'type="date"')) +
-        '<div class="full checks">' + chk('verified', !!m.verified, '사업자 확인을 마쳤습니다') + chk('charter_signed', !!m.charter_signed, '헌장 서약을 받았습니다') + chk('founding', !!m.founding, '창립 상회원') + '</div>' +
-        fld('운영진 메모', ta('memo', m.memo, 'rows="4" placeholder="면담 내용, 소개해 줄 만한 회원, 챙길 일"'), { full: true }) +
-        '</div><div class="form-actions"><button class="btn btn-primary">' + (isNew ? '명부에 등록' : '저장') + '</button><a class="btn btn-line" href="#/members">목록으로</a></div></form>';
+        '<div class="full checks">' + chk('founding', !!m.founding, '창립 상회원') + '</div>' +
+        '</div></details><div class="form-actions"><button class="btn btn-primary">' + (isNew ? '회원으로 등록' : '저장') + '</button><a class="btn btn-line" href="#/members">목록으로</a></div></form>';
 
       var aside = '';
       if (!isNew) {
         var rate = pct(att.present, att.total);
+        aside += '<div class="aside-box"><h2>활동 상태</h2><p style="margin:0 0 12px">' + chip('member', m.status) + (m.status === 'paused' && m.paused_until ? ' ' + h(dayLabel(m.paused_until)) + '까지 쉽니다.' : '') + '</p><div class="acts-col">' +
+          (m.status === 'active' ? '<button type="button" class="btn btn-line" data-state="paused">잠시 쉬기(휴회)</button>' : '<button type="button" class="btn btn-primary" data-state="active">다시 활동하기</button>') +
+          (m.status === 'left' ? '' : '<button type="button" class="btn btn-line" data-state="left">탈퇴 처리</button>') + '</div></div>';
         aside += '<div class="aside-box"><h2>상단 출석</h2><div class="stat-line"><div><b>' + (rate == null ? '–' : rate + '%') + '</b><span>출석률</span></div><div><b>' + att.present + '/' + att.total + '</b><span>참석 / 기록된 모임</span></div></div>' +
           (att.recent.length ? '<ul class="mini-list">' + att.recent.map(function (x) {
             return '<li><span>' + h(dayLabel(x.date)) + ' <span class="muted">' + h(x.sangdan_name || '') + '</span></span><span>' + (x.present ? '참석' : '<span class="flag">불참</span>') + '</span></li>';
           }).join('') + '</ul>' : '<p class="muted" style="margin:8px 0 0">아직 출석 기록이 없습니다.</p>') + '</div>';
         aside += '<div class="aside-box"><h2>가입 정보</h2><ul class="mini-list"><li><span class="muted">가입 경로</span><span>' + h(m.source || '-') + '</span></li>' +
           '<li><span class="muted">명부 등록</span><span>' + h(stamp(m.created_at)) + '</span></li>' +
-          (m.application_id ? '<li><span class="muted">가입 신청서</span><a href="#/applications/' + enc(m.application_id) + '">보기</a></li>' : '') + '</ul></div>';
+          (m.application_id ? '<li><span class="muted">가입 신청서</span><a href="#/inbox/' + enc(m.application_id) + '">보기</a></li>' : '') + '</ul></div>';
         if (m.status === 'left') aside += '<div class="note red" style="margin-top:16px"><p>탈퇴한 회원의 정보는 처리방침에 따라 지체 없이 파기합니다. ' + (isOwner() ? '아래에서 바로 삭제하거나, 개인정보 관리 화면에서 한꺼번에 정리할 수 있습니다.' : '회장 계정에서 삭제할 수 있습니다.') + '</p></div>';
         if (isOwner()) aside += '<p style="margin-top:14px"><button type="button" class="btn btn-ghost-danger" data-del>회원 정보 완전 삭제</button></p>';
       }
@@ -1354,14 +1410,37 @@
         b.times = (b.times || []).join(', ');
         b.roles = (b.roles || []).join(',');
         if (b.tier !== 'member') b.sangdan_id = '';
-        if (b.status !== 'paused') b.paused_until = '';
         busy($('button.btn-primary', f), '저장하는 중…', function () {
           return api(isNew ? 'members' : 'members/' + enc(id), { method: isNew ? 'POST' : 'PATCH', body: b });
         }).then(function (res) {
           state.dirty = false;
-          if (isNew) { toast('명부에 등록했습니다.'); location.hash = '#/members/' + enc(res.id); }
+          if (isNew) { toast('회원으로 등록했습니다.'); location.hash = '#/members/' + enc(res.id); }
           else { toast('저장했습니다.'); rerender(); }
         }).catch(fail);
+      });
+      var setState = function (body, msg) {
+        return api('members/' + enc(id), { method: 'PATCH', body: body }).then(function () { toast(msg); rerender(); });
+      };
+      $$('[data-state]', v).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var to = b.getAttribute('data-state');
+          if (state.dirty) { toast('고치던 내용을 먼저 저장해 주세요.', true); return; }
+          if (to === 'active') { setState({ status: 'active', paused_until: '' }, '활동 회원으로 바꿨습니다.').catch(fail); return; }
+          if (to === 'paused') {
+            formDialog({
+              title: m.name + '님 휴회', intro: '휴회는 한 번에 3개월까지입니다. 끝나기 2주 전부터 오늘 할 일에 알려 드립니다.',
+              body: fld('언제까지 쉬나요', inp('paused_until', ymd(new Date(Date.now() + 30 * 864e5).toISOString()), 'type="date" required')), ok: '휴회로 바꾸기',
+              submit: function (x) {
+                if (!x.paused_until) throw new Error('돌아올 날짜를 골라 주세요.');
+                return setState({ status: 'paused', paused_until: x.paused_until }, '휴회로 바꿨습니다.');
+              },
+            });
+            return;
+          }
+          ask({ title: '탈퇴로 처리할까요?', body: '<p>' + h(m.name) + '님을 탈퇴로 바꿉니다. 처리방침에 따라 회원 정보는 지체 없이 지워야 하니, 바꾼 뒤 이어서 삭제해 주세요.</p>', ok: '탈퇴 처리', danger: true }).then(function (ok) {
+            if (ok) return setState({ status: 'left' }, '탈퇴로 바꿨습니다.');
+          }).catch(fail);
+        });
       });
       var del = $('[data-del]', v);
       if (del) del.addEventListener('click', function () {
@@ -1586,7 +1665,7 @@
               '<td data-label="장소">' + inp('place', s.place, 'placeholder="비워 두면 신청자에게 따로 안내" aria-label="장소"') + '</td>' +
               '<td data-label="주제">' + inp('topic', s.topic, 'placeholder="예: 가격 올리기" aria-label="주제"') + '</td>' +
               '<td data-label="상태">' + sel('status', s.status, opts('jstatus'), 'aria-label="상태"') + '</td>' +
-              '<td class="n" data-label="신청">' + (apps[s.date] ? '<a href="#/jangnal-apps?session=' + enc(s.date) + '">' + apps[s.date] + '명</a>' : '-') + '</td>' +
+              '<td class="n" data-label="신청">' + (apps[s.date] ? '<a href="#/inbox?box=all&session=' + enc(s.date) + '">' + apps[s.date] + '명</a>' : '-') + '</td>' +
               '<td class="nolabel"><button type="button" class="btn btn-sm btn-ghost-danger" data-remove="' + i + '">지우기</button></td></tr>';
           }).join('') + '</tbody></table></div>'
           : empty('등록한 장날 일정이 없습니다.', '“일정 추가”를 눌러 다음 장날을 넣어 주세요.');

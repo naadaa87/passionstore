@@ -212,6 +212,7 @@
 .steps, .charter { counter-reset: position; }
 .steps > li, .charter > li { counter-increment: position; }
 .steps > li::before, .charter > li::before { content: counter(position, decimal-leading-zero); }
+:is(.lead, .form-result p) a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 :is(.steps, .timeline) > li strong { font-size: 1.1em; line-height: 1.4; }
 :is(.steps, .timeline) > li > span { grid-column: 2; color: #575053; }
 .steps-tight > li { padding-block: 14px; }
