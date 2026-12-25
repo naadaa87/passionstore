@@ -178,7 +178,7 @@ posts.forEach((post, i) => {
         articleSection: post.category,
         keywords: post.keywords,
         mainEntityOfPage: { '@id': site.url + post.path + '#webpage' },
-        image: site.url + (post.image && post.image.og ? post.image.og : '/assets/img/og-image.png'),
+        image: site.url + (post.image && post.image.og ? post.image.og : '/assets/img/og-image.png?v=coral1'),
         author: { '@type': 'Organization', '@id': site.url + '/#organization', name: '열정상회', url: site.url + '/about' },
         publisher: { '@id': site.url + '/#organization' },
         isPartOf: { '@type': 'Blog', '@id': site.url + '/journal/#blog', name: '열정상회 상회보', url: site.url + '/journal/' },

@@ -10,7 +10,7 @@ const NAV = [
 ];
 
 function logo(dark = false) {
-  return `<a class="logo" href="/" aria-label="열정상회 홈"><img src="/assets/rebrand/wordmark${dark ? '-dark' : ''}.svg" alt="열정상회" width="596" height="164"></a>`;
+  return `<a class="logo" href="/" aria-label="열정상회 홈"><img src="/assets/rebrand/wordmark${dark ? '-dark' : ''}.svg?v=coral1" alt="열정상회" width="596" height="164"></a>`;
 }
 
 function header(active) {
@@ -92,8 +92,8 @@ function orgLd(site) {
     name: '열정상회',
     alternateName: ['熱情商會', '열정 상회'],
     url: site.url + '/',
-    logo: { '@type': 'ImageObject', url: site.url + '/assets/img/logo-512.png', width: 512, height: 512 },
-    image: site.url + '/assets/img/og-image.png',
+    logo: { '@type': 'ImageObject', url: site.url + '/assets/img/logo-512.png?v=coral1', width: 512, height: 512 },
+    image: site.url + '/assets/img/og-image.png?v=coral1',
     description: '사업자, 자영업자, 프리랜서, 1인 창업자가 회비 없이 모여 고민을 나누고 함께 공부하며 서로 돕는 서울의 사업자 커뮤니티',
     slogan: '업에 진심인 사람들의 모임',
     areaServed: { '@type': 'City', name: '서울', containedInPlace: { '@type': 'Country', name: '대한민국' } },
@@ -135,7 +135,7 @@ function websiteLd(site) {
 function page(site, o) {
   const url = site.url + o.path;
   const fullTitle = o.titleFull || `${o.title} | 열정상회`;
-  const image = site.url + (o.image || '/assets/img/og-image.png');
+  const image = site.url + (o.image || '/assets/img/og-image.png?v=coral1');
   const imageAlt = o.imageAlt || '열정상회 · 업에 진심인 사람들';
   const imageSize = o.imageSize === undefined ? [1200, 630] : o.imageSize;
   const v = site.verification || {};
@@ -197,9 +197,9 @@ function page(site, o) {
   <meta name="twitter:image" content="${image}">
   <meta name="twitter:image:alt" content="${esc(imageAlt)}">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.ico" sizes="32x32">
-  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.svg?v=coral1" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico?v=coral1" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=coral1">
   <link rel="alternate" type="application/rss+xml" title="열정상회 상회보" href="${site.url}/rss.xml">
   <link rel="preload" href="/assets/fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/style.css?v=${site.assetVersion}">

@@ -12,7 +12,7 @@ function scene(key, o = {}) {
   return `<img class="${o.cls || 'illust'}${focus ? ' focus-right' : ''}" src="${src}" alt="${esc(o.alt ?? alt)}" ${o.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
 
-const sceneOg = () => '/assets/img/og-image.png';
+const sceneOg = () => '/assets/img/og-image.png?v=coral1';
 const sceneAlt = () => '열정상회 · 업에 진심인 사람들';
 
 /**
