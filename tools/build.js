@@ -43,7 +43,7 @@ const hashOf = (files) => {
   h.update(JSON.stringify(site));
   return h.digest('hex').slice(0, 8);
 };
-site.assetVersion = hashOf(['assets/css/style.css', 'assets/js/main.js', 'assets/js/forms.js', 'assets/js/track.js']);
+site.assetVersion = hashOf(['assets/css/style.css', 'assets/css/interior.css', 'assets/js/main.js', 'assets/js/forms.js', 'assets/js/track.js']);
 
 const write = (rel, content) => {
   const p = path.join(OUT, rel);
@@ -416,7 +416,7 @@ adminFiles.forEach((f) => {
   if (f.endsWith('.html')) text = text.replace(/\{\{v\}\}/g, adminVersion);
   write(path.join('admin', f), text);
 });
-write('admin/scenes.js', `/* 자동 생성 파일입니다. 그림 목록은 tools/images.js에서 고치세요. 상회보 대표 그림 고르기에 씁니다. */\nwindow.SCENES = ${JSON.stringify(Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.name])))};\n`);
+write('admin/scenes.js', `/* 자동 생성 파일입니다. 사진 목록은 tools/photo.js에서 고치세요. 상회보 대표 사진 고르기에 씁니다. */\nwindow.SCENES = ${JSON.stringify(Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.name])))};\nwindow.SCENE_IMAGES = ${JSON.stringify(Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.src])))};\n`);
 write('admin/md.js', `/* 자동 생성 파일입니다. 고칠 때는 tools/md.js를 고치세요. 관리자 화면의 상회보 미리보기에 씁니다. */\n(function () {\nvar module = { exports: {} };\n${mdSrc}\nwindow.MD = module.exports;\n})();\n`);
 
 console.log(`빌드 완료: 페이지 ${pages.length}개, 상회보 글 ${posts.length}편, 주소 ${site.url}`);

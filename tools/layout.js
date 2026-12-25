@@ -2,26 +2,29 @@
 const { esc } = require('./md');
 
 const NAV = [
-  ['/about', '소개'],
+  ['/about', '열정상회 소개'],
   ['/programs', '프로그램'],
   ['/jangnal', '장날'],
   ['/journal/', '상회보'],
-  ['/charter', '상회 헌장'],
+  ['/faq', '자주 묻는 질문'],
 ];
 
+function logo(dark = false) {
+  return `<a class="logo" href="/" aria-label="열정상회 홈"><img src="/assets/rebrand/wordmark${dark ? '-dark' : ''}.svg" alt="열정상회" width="596" height="164"></a>`;
+}
+
 function header(active) {
-  const isActive = (href) => active === href || (href === '/journal/' && active.startsWith('/journal/'));
-  const links = NAV.map(([href, label]) =>
-    `<a href="${href}"${isActive(href) ? ' aria-current="page"' : ''}>${label}</a>`).join('\n        ');
+  const links = NAV.map(([href, label]) => {
+    const selected = active === href || (href === '/journal/' && active.startsWith('/journal/'));
+    return `<a href="${href}"${selected ? ' aria-current="page"' : ''}>${label}</a>`;
+  });
   return `<a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="logo" href="/" aria-label="열정상회 처음 화면">열정상회</a>
-      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">메뉴</button>
-      <nav class="nav" id="site-nav" aria-label="주 메뉴">
-        ${links}
-        <a class="nav-cta" href="/join"${active === '/join' ? ' aria-current="page"' : ''}>가입 안내</a>
-      </nav>
+      ${logo()}
+      <nav class="nav" id="site-nav" aria-label="주 메뉴">${links.join('')}</nav>
+      <a class="nav-cta" href="/join"${active === '/join' ? ' aria-current="page"' : ''}>가입하기</a>
+      <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-nav"><span></span></button>
     </div>
   </header>`;
 }
@@ -30,25 +33,14 @@ function footer() {
   return `<footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div>
-          <a class="logo" href="/">열정상회</a>
-          <p class="footer-tag">업에 진심인 사람들의 모임.<br>사업자·자영업자·프리랜서·1인 창업자가 회비 없이 함께 공부하고 서로 돕는 서울의 사업자 커뮤니티입니다.</p>
+        <div>${logo(true)}<p class="footer-tag">업에 진심인 사람들의 모임</p></div>
+        <div><h2>열정상회</h2>
+          <ul><li><a href="/about">소개</a></li><li><a href="/programs">프로그램</a></li><li><a href="/jangnal">장날</a></li><li><a href="/journal/">상회보</a></li></ul>
         </div>
-        <div>
-          <h2>둘러보기</h2>
-          <ul>
-            <li><a href="/about">소개</a></li>
-            <li><a href="/programs">프로그램</a></li>
-            <li><a href="/jangnal">장날</a></li>
-            <li><a href="/journal/">상회보</a></li>
-            <li><a href="/charter">상회 헌장</a></li>
-            <li><a href="/faq">자주 묻는 질문</a></li>
-            <li><a href="/glossary">용어 사전</a></li>
-            <li><a href="/join">가입 안내</a></li>
-          </ul>
+        <div><h2>참여 안내</h2>
+          <ul><li><a href="/join">가입 안내</a></li><li><a href="/charter">상회 헌장</a></li><li><a href="/faq">자주 묻는 질문</a></li><li><a href="/glossary">용어 사전</a></li></ul>
         </div>
-        <div>
-          <h2>누가 함께하나요</h2>
+        <div><h2>함께하는 사람들</h2>
           <ul>
             <li><a href="/for/shop-owners">자영업자·소상공인</a></li>
             <li><a href="/for/freelancers">프리랜서·1인 전문가</a></li>
@@ -56,16 +48,11 @@ function footer() {
             <li><a href="/for/ceos">직원 있는 대표</a></li>
           </ul>
         </div>
-        <div>
-          <h2>문의</h2>
-          <ul data-contact-list>
-            <li>문의 창구는 첫 장날 공지와 함께 열립니다.</li>
-          </ul>
-        </div>
       </div>
+      <ul data-contact-list></ul>
+      <p class="photo-note">모임을 소개하는 사진은 AI로 만든 연출 이미지입니다.</p>
       <div class="footer-bottom">
-        <p class="operator" data-operator><span>열정상회</span></p>
-        <p><a href="/privacy">개인정보 처리방침</a></p>
+        <p>© <span data-operator>열정상회</span></p><a href="/privacy">개인정보 처리방침</a>
       </div>
     </div>
   </footer>`;
@@ -149,7 +136,7 @@ function page(site, o) {
   const url = site.url + o.path;
   const fullTitle = o.titleFull || `${o.title} | 열정상회`;
   const image = site.url + (o.image || '/assets/img/og-image.png');
-  const imageAlt = o.imageAlt || '열정상회 간판 로고와 문구 업에 진심인 사람들의 모임';
+  const imageAlt = o.imageAlt || '열정상회 · 업에 진심인 사람들';
   const imageSize = o.imageSize === undefined ? [1200, 630] : o.imageSize;
   const v = site.verification || {};
   const verify = [
@@ -214,10 +201,9 @@ function page(site, o) {
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="alternate" type="application/rss+xml" title="열정상회 상회보" href="${site.url}/rss.xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <link rel="preload" href="/assets/fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/style.css?v=${site.assetVersion}">
+  ${o.path !== '/' ? `<link rel="stylesheet" href="/assets/css/interior.css?v=${site.assetVersion}">` : ''}
   <script>document.documentElement.classList.add('js')</script>
   ${ld({ '@context': 'https://schema.org', '@graph': graph })}
 </head>

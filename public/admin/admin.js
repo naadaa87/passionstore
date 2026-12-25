@@ -1824,7 +1824,7 @@
       var coverSel = $('[name=image]', mf);
       function drawCover() {
         var val = coverSel.value;
-        var src = !val ? '' : (window.SCENES && window.SCENES[val]) ? '/assets/img/scenes/scene-' + val + '-640.webp' : (state.localImages[val] || val);
+        var src = !val ? '' : (window.SCENES && window.SCENES[val]) ? (window.SCENE_IMAGES || {})[val] : (state.localImages[val] || val);
         $('[data-cover]', v).innerHTML = src ? '<img src="' + h(src) + '" alt="">' : '<span class="muted">넣지 않음</span>';
       }
       coverSel.addEventListener('change', drawCover);

@@ -155,6 +155,15 @@
     var err = form.querySelector('.form-error');
     var submit = form.querySelector('[type="submit"]');
     var label = submit.textContent;
+    var session = form.querySelector('[data-jangnal-select]');
+    if (session) {
+      function updateLabel() {
+        label = session.value === 'notify' ? '알림 신청하기' : '장날 참가 신청하기';
+        if (!submit.disabled) submit.textContent = label;
+      }
+      session.addEventListener('change', updateLabel);
+      updateLabel();
+    }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
