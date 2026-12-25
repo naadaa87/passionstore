@@ -3,24 +3,101 @@
   'use strict';
   var C = window.SITE_CONFIG || {};
 
-  /* 모바일 메뉴 */
+/* 메뉴는 작은 화면에서만 접습니다. */
   var btn = document.querySelector('.menu-btn');
   var nav = document.getElementById('site-nav');
-  if (btn && nav) {
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', String(open));
-      btn.textContent = open ? '닫기' : '메뉴';
+  function toggleMenu(open) {
+    nav.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  }
+  btn.addEventListener('click', function () { toggleMenu(!nav.classList.contains('is-open')); });
+  document.addEventListener('click', function (e) {
+    if (!btn.contains(e.target) && nav.classList.contains('is-open')) toggleMenu(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+      toggleMenu(false);
+      btn.focus();
+    }
+  });
+  document.querySelector('.site-header').addEventListener('focusout', function(e) {
+    if (e.relatedTarget && !this.contains(e.relatedTarget)) toggleMenu(false);
+  });
+
+  function revealLinkedAnswer() {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.matches('.faq details')) {
+      target.open = true;
+      target.scrollIntoView({ block: 'start' });
+    }
+  }
+  window.addEventListener('hashchange', revealLinkedAnswer);
+  revealLinkedAnswer();
+
+  var cover = document.querySelector('.cover');
+  if (cover) {
+    const stories = Array.from(cover.querySelectorAll('.cover-story'));
+    let active = 0;
+    let start;
+    function move(amount) {
+      active = (active + amount + stories.length) % stories.length;
+      stories.forEach(function(story, index) {
+        story.classList.toggle('current', index === active);
+        story.setAttribute('aria-hidden', String(index !== active));
+        story.inert = index !== active;
+      });
+      cover.querySelector('.position-now').textContent = String(active + 1).padStart(2, '0');
+      cover.querySelector('.track span').style.transform = 'translateX(' + (active * 100) + '%)';
+    }
+    cover.querySelectorAll('[data-slide]').forEach(function(button) {
+      button.addEventListener('click', function() { move(Number(button.dataset.slide)); });
     });
-    nav.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A' && nav.classList.contains('is-open')) {
-        nav.classList.remove('is-open');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.textContent = '메뉴';
-      }
+    cover.addEventListener('keydown', function(e) {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      move(e.key === 'ArrowRight' ? 1 : -1);
+      if (e.target.closest('a')) stories[active].querySelector('a').focus({preventScroll: true});
     });
+    cover.addEventListener('touchstart', function(e) { start = e.touches[0]; }, {passive:true});
+    cover.addEventListener('touchend', function(e) {
+      if (!start) return;
+      const x = start.clientX - e.changedTouches[0].clientX;
+      const y = start.clientY - e.changedTouches[0].clientY;
+      if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 1.4) move(x > 0 ? 1 : -1);
+      start = null;
+    }, {passive:true});
   }
 
+  var search = document.querySelector('.journal-search');
+  if (search) {
+    const field = search.querySelector('input');
+    const tabs = search.querySelectorAll('[data-category]');
+    const articles = document.querySelectorAll('#story-results li');
+    const empty = document.querySelector('.no-results');
+    let selected = '';
+    function filterJournal() {
+      let count = 0;
+      const query = field.value.trim().toLocaleLowerCase();
+      articles.forEach(function(item) {
+        const match = !selected || selected === item.querySelector('.post-meta span').textContent;
+        item.hidden = !match || !item.textContent.toLocaleLowerCase().includes(query);
+        if (!item.hidden) count++;
+      });
+      tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.category === selected)));
+      empty.hidden = Boolean(count);
+    }
+    tabs.forEach(tab => tab.addEventListener('click', function() {
+      selected = tab.dataset.category;
+      filterJournal();
+    }));
+    field.addEventListener('input', filterJournal);
+    empty.querySelector('button').addEventListener('click', function() {
+      field.value = '';
+      selected = '';
+      filterJournal();
+      field.focus();
+    });
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];

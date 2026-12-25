@@ -2,15 +2,14 @@
 const { esc } = require('./md');
 const { breadcrumbs, breadcrumbLd } = require('./layout');
 const { applyForm, jangnalForm } = require('./forms');
-const { scene, sceneOg, sceneAlt, icon, postImageTag } = require('./images');
+const { scene, sceneOg, sceneAlt, postImageTag } = require('./images');
 const { DEFINITION, FACTS } = require('./facts');
 const GLOSSARY = require('./glossary');
 
 // 대상별 페이지와 홈 카드에 쓰는 그림
 const PERSONA_ART = { 'shop-owners': 'tambang', freelancers: 'together', founders: 'packing', ceos: 'photo-workshop' };
 const og = (key) => ({ image: sceneOg(key), imageAlt: sceneAlt(key) });
-const stamp = (kind, label, h) => `<img class="stamp-img" src="/assets/img/textures/stamp-${kind}.webp" width="280" height="${h}" alt="${label}" loading="lazy" decoding="async">`;
-
+const { homeBody } = require('./front');
 const fmtDate = (s) => {
   const [y, m, d] = s.split('-').map(Number);
   return `${y}년 ${m}월 ${d}일`;
@@ -44,8 +43,8 @@ function factsBlock(id, alt) {
 }
 
 function faqDetails(items) {
-  return `<div class="faq">${items.map(([q, a]) => `
-          <details><summary><h3>${esc(q)}</h3></summary><p>${a}</p></details>`).join('')}
+  return `<div class="faq">${items.map(([q, a, id]) => `
+          <details${id ? ` id="${esc(id)}"` : ''}><summary><h3>${esc(q)}</h3></summary><p>${a}</p></details>`).join('')}
         </div>`;
 }
 
@@ -59,8 +58,8 @@ function faqLd(items) {
 
 /* ---------------- 홈 ---------------- */
 function home(site, ctx) {
-  const latest = ctx.posts.slice(0, 3);
-  const faqPick = [ctx.faq[0].items[1], ctx.faq[1].items[3], ctx.faq[1].items[0], ctx.faq[2].items[1], ctx.faq[4].items[0]];
+  const faqPick = [[5, 1], [1, 0], [1, 3], [3, 0], [0, 2]].map(([group, q]) => ctx.faq[group].items[q]);
+  faqPick.push(['상단에서는 고민을 어떻게 풀어 가나요?', '한 사람이 고민을 꺼내면 각자 겪어 본 일을 들려줘요. 그중 직접 해 볼 일 한 가지를 실행 장부에 적고, 2주 뒤에 결과를 나눕니다.<br><br><strong>실행 장부 예시</strong><br>고민  ·  재료비가 올랐는데 손님이 줄까 봐 가격을 못 올리고 있어요.<br>약속  ·  샌드위치 한 종류만 500원 올리고, 2주 동안 판매량과 손님 반응을 적어 볼게요.<br>다음 모임  ·  직전 2주와 판매량, 남는 금액을 비교하고 가격을 유지할지 결정해요.<br><br><a href="/journal/action-ledger">실행 장부 쓰는 법</a>', 'ledger']);
   return {
     path: '/',
     file: 'index.html',
@@ -69,193 +68,7 @@ function home(site, ctx) {
     keywords: '열정상회, 사업자 모임, 자영업자 모임, 프리랜서 모임, 사업자 커뮤니티, 창업자 모임, 소상공인 모임, 서울 사업자 모임, 무료 사업자 모임',
     active: '/',
     graph: [faqLd(faqPick)],
-    body: `
-    <section class="hero hero-street">
-      <div class="wrap">
-        <div class="sign" role="img" aria-label="열정상회 간판">
-          <span class="sign-board"><span class="sign-text" aria-hidden="true"><span>열</span><span>정</span><span>상</span><span>회</span></span></span>
-          <span class="sign-hanja" aria-hidden="true">熱情商會</span>
-        </div>
-        <h1 class="hero-title"><span class="hero-tagline">업에 진심인 사람들의 모임</span><span class="hero-sub">사업자·자영업자·프리랜서 커뮤니티, 열정상회</span></h1>
-        <p class="hero-desc">사업자, 자영업자, 프리랜서, 1인 창업자가 모여 서로의 고민을 듣고, 같이 공부하고, 해 보기로 한 일을 끝까지 챙깁니다.</p>
-        <div class="actions center">
-          <a class="btn btn-primary" href="/jangnal">장날 일정 보기</a>
-          <a class="btn btn-ghost" href="/join">가입 안내</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="notice" aria-labelledby="notice-title">
-      <div class="wrap notice-inner">
-        <h2 class="notice-label" id="notice-title">다음 장날</h2>
-        <p class="notice-body" data-jangnal-next>첫 장날 날짜를 정하고 있습니다. 알림을 신청하면 일정이 나오는 대로 알려 드립니다.</p>
-        <a class="text-link" href="/jangnal#apply" data-jangnal-next-link>알림 신청</a>
-      </div>
-    </section>
-${factsBlock('glance', false)}
-
-    <section class="section">
-      <div class="wrap split">
-        <div>
-          <h2>이런 고민, 혼자 붙잡고 있지 않나요</h2>
-          <p>사업을 시작하면 가장 먼저 사라지는 것이 물어볼 사람입니다. 가격을 정하는 일부터 사람을 뽑는 일까지, 대부분을 혼자 판단하게 됩니다.</p>
-          <p class="fact">고용원 없이 혼자 일하는 자영업자는 430만 명이 넘습니다. 최근 1년 안에 창업한 자영업자는 처음에 가장 힘들었던 점으로 자금보다 사업 정보와 경영 노하우(28.4%)를 먼저 꼽았습니다.<span class="src">통계청 비임금근로 부가조사, 2026년 8월</span></p>
-          <a class="text-link" href="/journal/alone-in-business">혼자 일하는 사장님에 관한 글 읽기</a>
-        </div>
-        <ul class="ledger-list">
-          <li>가격을 올려야 할지, 이대로 버텨야 할지 혼자 정하고 있다</li>
-          <li>직원을 뽑을지 외주를 쓸지 물어볼 사람이 없다</li>
-          <li>홍보를 해야 하는 건 아는데 무엇부터 할지 모르겠다</li>
-          <li>지원사업과 정책자금은 늘 마감이 지나서야 알게 된다</li>
-          <li>사업 이야기를 솔직하게 꺼낼 곳이 없다</li>
-          <li>모임에 나가면 명함과 영업부터 받는다</li>
-          <li>쉬는 날에도 머리가 일을 놓지 못한다</li>
-        </ul>
-      </div>
-      <div class="wrap"><p class="closing">열정상회는 이런 이야기를 꺼내 놓고, 먼저 겪어 본 사람의 경험으로 함께 푸는 곳입니다.</p></div>
-    </section>
-
-    <section class="section alt" id="who">
-      <div class="wrap">
-        <h2>이런 분들이 함께합니다</h2>
-        <p class="lead">업종과 규모는 달라도 자기 업을 책임진다는 점은 같습니다. 서로 다른 일을 하는 사람이 한 상단에 모이기 때문에 경쟁 걱정 없이 숫자와 속사정을 꺼낼 수 있습니다.</p>
-        <ul class="who-list">${ctx.personas.map((p) => `
-          <li><a href="/for/${p.slug}"><span class="who-art">${scene(PERSONA_ART[p.slug], { alt: '', sizes: '(min-width: 900px) 250px, (min-width: 560px) 44vw, 90vw' })}</span><strong>${esc(p.card)}</strong><span>${esc(p.cardLine)}</span></a></li>`).join('')}
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <h2>열정상회는 이렇게 돌아갑니다</h2>
-        <p class="lead">입구는 가볍게, 안쪽은 깊게 만들었습니다. 기수 없이 연중 언제든 들어올 수 있고, 들어오면 바로 기존 회원과 섞입니다.</p>
-        <ol class="path">
-          <li>${icon('icon-jangnal', 64)}<span class="path-no">처음</span><h3>장날</h3><p class="path-meta">한 달에 한 번 열리는 90분 공개 모임</p><p>누구나 손님으로 올 수 있습니다. 회원 두 명의 6분 발표와 테이블 대화로 열정상회의 분위기를 먼저 겪어 봅니다.</p></li>
-          <li>${icon('icon-sangdan', 64)}<span class="path-no">함께</span><h3>상단</h3><p class="path-meta">6~8명이 격주로 만나는 작은 모임</p><p>열정상회의 중심입니다. 서로의 고민을 깊게 다루고, 해 보기로 한 일을 장부에 적습니다.</p></li>
-          <li>${icon('icon-sarangbang', 64)}<span class="path-no">매일</span><h3>사랑방</h3><p class="path-meta">사업자 확인을 거친 온라인 공간</p><p>모임이 없는 날에도 질문을 올리고, 품앗이판에서 도움을 주고받습니다.</p></li>
-          <li>${icon('icon-dangol', 64)}<span class="path-no">오래</span><h3>단골</h3><p class="path-meta">1년 넘게 함께한 상회원</p><p>길잡이가 되어 새로 들어온 회원의 첫 3개월을 챙깁니다.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap split">
-        <div>
-          <h2>상단에서는 이렇게 이야기합니다</h2>
-          <p>상단(商團)은 6~8명이 격주로 만나는 작은 모임입니다. 같은 상권의 같은 업종은 한 상단에 넣지 않고, 비슷한 단계의 사람과 한 걸음 앞선 사람을 함께 묶습니다.</p>
-          <p>한 번 모일 때 두 사람이 자기 고민을 깊게 꺼냅니다. 이것을 핫시트라고 부릅니다. 질문을 먼저 충분히 하고, 조언 대신 “나는 이렇게 해 봤고 결과는 이랬다”로 경험을 나눕니다.</p>
-          <a class="text-link" href="/journal/hot-seat">핫시트 진행법 읽기</a>
-          <div class="col-art">${scene('sangdan-hotseat', { sizes: '(min-width: 900px) 440px, 100vw' })}</div>
-        </div>
-        <ol class="timeline" aria-label="대면 상단 120분 진행 순서">
-          <li><time>0:00</time><strong>체크인</strong><span>지난 모임에서 한 약속의 결과를 한 사람씩 짧게 말합니다.</span></li>
-          <li><time>0:15</time><strong>첫 번째 핫시트</strong><span>상황 설명 10분, 질문 10분, 경험 나누기 15분, 정리 5분.</span></li>
-          <li><time>1:00</time><strong>두 번째 핫시트</strong><span>같은 순서로 한 사람 더 이야기합니다.</span></li>
-          <li><time>1:40</time><strong>약속 라운드</strong><span>다음 모임까지 할 일 하나를, 확인할 수 있게 정합니다.</span></li>
-          <li><time>1:55</time><strong>장부 기록</strong><span>상단장이 실행 장부에 적고 다음 핫시트 순서를 정합니다.</span></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section" id="ledger">
-      <div class="wrap">
-        <div class="sec-head">
-          <div>
-            <h2>말로 끝나지 않게, 실행 장부</h2>
-            <p class="lead">상단에서 한 약속은 장부에 적고 다음 모임에서 결과를 말합니다. 못 한 약속도 그대로 적습니다. 1년이 지나면 이 장부가 그 사람의 한 해 기록이 됩니다.</p>
-          </div>
-          <div class="sec-art">${scene('ledger-hand', { sizes: '(min-width: 900px) 400px, 100vw' })}</div>
-        </div>
-        <figure class="ledger">
-          <figcaption>장부 예시: 동네 카페를 운영하는 상회원의 석 달</figcaption>
-          <table>
-            <thead><tr><th scope="col">모임</th><th scope="col">약속</th><th scope="col">결과</th><th scope="col">메모</th></tr></thead>
-            <tbody>
-              <tr><td>9월 둘째 주</td><td>세트 메뉴 가격을 2,000원 올려 2주 동안 팔아 본다</td><td>${stamp('done', '했다', 146)}</td><td>주문 수는 거의 그대로</td></tr>
-              <tr><td>9월 넷째 주</td><td>원두 거래처 두 곳에 결제 조건 조정을 요청한다</td><td>${stamp('changed', '바뀌었다', 143)}</td><td>한 곳은 다음 달로 미룸</td></tr>
-              <tr><td>10월 둘째 주</td><td>배달앱 메뉴 사진을 다시 찍는다</td><td>${stamp('missed', '못 했다', 146)}</td><td>다음 모임까지 다시 약속</td></tr>
-            </tbody>
-          </table>
-        </figure>
-        <a class="text-link" href="/journal/action-ledger">실행 장부 쓰는 법 읽기</a>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <h2>다른 사업자 모임과 다른 점</h2>
-        <dl class="promises">
-          <div><dt>먼저 팔지 않습니다</dt><dd>도움을 요청받았을 때만 제안합니다. 회장과 운영진도 예외가 아닙니다.</dd><dd class="ref">헌장 3조</dd></div>
-          <div><dt>솔직하게 말할 수 있습니다</dt><dd>사업자 확인을 거친 사람끼리 만나고, 상단에서 들은 이야기는 밖으로 가져가지 않습니다. 녹음과 캡처도 하지 않습니다.</dd><dd class="ref">헌장 1조, 2조</dd></div>
-          <div><dt>나와 맞는 사람과 만납니다</dt><dd>경쟁 관계는 다른 상단으로 나누고, 비슷한 단계의 사람과 한 걸음 앞선 사람을 섞습니다.</dd><dd class="ref">상단 배정 원칙</dd></div>
-          <div><dt>말로 끝나지 않습니다</dt><dd>약속은 장부에 적고 다음 모임에서 결과를 말합니다. 지키지 못한 약속도 말합니다.</dd><dd class="ref">헌장 6조</dd></div>
-          <div><dt>한 사람의 이름으로 돌아가지 않습니다</dt><dd>프로그램마다 맡은 운영진이 있고, 장날 진행과 발표는 회원이 돌아가며 맡습니다. 회비 없이 운영해 돈 때문에 한 사람에게 기대는 일이 없습니다.</dd><dd class="ref">운영 원칙</dd></div>
-        </dl>
-        <a class="text-link" href="/journal/choosing-business-group">사업자 모임 고르는 기준 읽기</a>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <h2>함께하는 다섯 가지 방법</h2>
-        <div class="axes">
-          <div>${icon('icon-way-meet', 56)}<h3>만나기</h3><p class="axis-line">명함보다 대화가 먼저인 만남</p><p class="axis-items">장날, 한잔 매칭, 가게 탐방, 같이 일하는 날</p></div>
-          <div>${icon('icon-way-help', 56)}<h3>돕기</h3><p class="axis-line">막힌 일을 같이 푸는 자리</p><p class="axis-items">상단, 사랑방, 품앗이판, 상담소</p></div>
-          <div>${icon('icon-way-learn', 56)}<h3>배우기</h3><p class="axis-line">회원이 회원에게 배우는 4주</p><p class="axis-items">학당, 상회보</p></div>
-          <div>${icon('icon-way-challenge', 56)}<h3>도전하기</h3><p class="axis-line">공개하고 30일 동안 해 보기</p><p class="axis-items">도전장, 결산의 밤</p></div>
-          <div>${icon('icon-way-rest', 56)}<h3>쉬어 가기</h3><p class="axis-line">일을 내려놓는 시간도 필요하니까</p><p class="axis-items">쉼터 모임</p></div>
-        </div>
-        <a class="text-link" href="/programs">프로그램 전체 보기</a>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <div class="sec-head sec-head-story">
-          <div class="story-inner">
-            <h2>주인이 바뀌어도 간판은 그대로</h2>
-            <p>동네마다 오래된 상회가 하나씩 있었습니다. 주인이 바뀌어도 간판은 그대로였고, 동네 사람들은 그 앞에서 소식을 나누고 서로의 안부를 물었습니다.</p>
-            <p>열정상회도 그런 곳이 되려고 합니다. 회장이 중심을 잡고 운영진이 일을 나눠 맡지만, 모임의 얼굴은 회원입니다. 장날 무대에는 회원이 서고, 돈과 규칙은 모두에게 공개합니다.</p>
-          </div>
-          <div class="sec-art">${scene('street-bench', { sizes: '(min-width: 900px) 520px, 100vw' })}</div>
-        </div>
-        <div class="roles-mini">
-          <div><h3>회장</h3><p>모임의 방향을 잡고 밖에서 열정상회를 대표합니다.</p></div>
-          <div><h3>운영진</h3><p>공개 모집으로 뽑혀 상단, 프로그램, 가입, 홍보, 회계를 나눠 맡습니다.</p></div>
-          <div><h3>회원</h3><p>장날 진행과 발표, 상단장, 학당장, 길잡이를 돌아가며 맡습니다.</p></div>
-        </div>
-        <a class="text-link" href="/about#operation">운영 방식 보기</a>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <h2>상회보</h2>
-        <p class="lead">혼자 일하는 법, 가격 정하기, 소그룹 진행처럼 업을 하는 사람에게 필요한 이야기를 씁니다.</p>
-        ${postList(latest)}
-        <a class="text-link" href="/journal/">상회보 전체 보기</a>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <h2>자주 묻는 질문</h2>
-        ${faqDetails(faqPick)}
-        <a class="text-link" href="/faq">질문 전체 보기</a>
-      </div>
-    </section>
-
-    <section class="cta">
-      <div class="wrap">
-        <h2>처음이라면 장날에 손님으로 오세요</h2>
-        <p>장날은 누구나 참여할 수 있는 한 달에 한 번의 공개 모임입니다. 분위기를 겪어 보고, 맞다고 느끼면 그때 가입하셔도 됩니다.</p>
-        <div class="actions">
-          <a class="btn btn-light" href="/jangnal#apply">장날 신청하기</a>
-          <a class="btn btn-outline-light" href="/join">가입 안내 보기</a>
-        </div>
-      </div>
-    </section>
-`,
+    body: homeBody(ctx, faqPick, postList, faqDetails),
   };
 }
 
@@ -470,7 +283,7 @@ ${factsBlock('glance', true)}
 function programs(site) {
   const crumbs = [['홈', '/'], ['프로그램', '/programs']];
   const prog = (id, name, desc, cycle, who, tag) =>
-    `<li id="${id}"><div class="p-name">${icon('icon-' + id, 44)}<span>${name}${tag ? `<span class="tag">${tag}</span>` : ''}</span></div><div class="p-desc">${desc}</div><div class="p-meta"><b>${cycle}</b>${who}</div></li>`;
+    `<li id="${id}"><div class="p-name"><span>${name}${tag ? `<span class="tag">${tag}</span>` : ''}</span></div><div class="p-desc">${desc}</div><div class="p-meta"><b>${cycle}</b>${who}</div></li>`;
   const core = (id, art, name, desc, cycle, who) =>
     `<li id="${id}">${scene(art, { sizes: '(min-width: 900px) 340px, 100vw' })}<h4 class="p-name">${name}</h4><p class="p-desc">${desc}</p><p class="p-meta"><b>${cycle}</b>${who}</p></li>`;
   const groupHead = (title, text, art) =>
@@ -485,7 +298,7 @@ function programs(site) {
     active: '/programs',
     ...og('hakdang'),
     graph: [breadcrumbLd(site, crumbs)],
-    body: `${head('프로그램', '처음에는 핵심 프로그램으로 시작하고, 맡을 회원이 생기는 대로 하나씩 늘려 갑니다. “순차 오픈” 표시가 있는 프로그램은 개업 뒤 몇 달 안에 차례로 엽니다.', crumbs,
+    body: `${head('프로그램', '가볍게 들르는 장날부터 격주로 만나는 상단까지, 지금 내게 필요한 모임을 찾아보세요.', crumbs,
       [['list', '전체 프로그램'], ['sangdan', '상단 자세히'], ['year', '1년의 흐름']], 'hakdang')}
 
     <section class="section" id="list">
@@ -494,7 +307,7 @@ function programs(site) {
 
         <div class="program-group">
           <h3>중심이 되는 세 가지</h3>
-          <p>열정상회의 뼈대입니다. 이 셋만으로도 한 해가 돌아갑니다.</p>
+          <p>처음 보는 동료와 인사하고, 같은 사람을 다시 만나고, 모임 사이에도 소식을 나눕니다.</p>
           <ul class="programs-core">
             ${core('p-sangdan', 'sangdan-hotseat', '상단', '6~8명 비경쟁 소그룹. 핫시트로 고민을 풀고 실행 장부를 점검합니다.', '격주, 대면 120분과 온라인 90분을 번갈아', '상단장 진행')}
             ${core('p-jangnal', 'jangnal-talk', '장날', '회원 두 명의 6분 발표와 질의, 그달의 주제 이야기, 테이블 대화. 손님도 참여합니다.', '월 1회, 90분', '장날 MC(매달 다른 회원)')}
@@ -545,7 +358,7 @@ function programs(site) {
         <div class="sec-head">
           <div>
             <h2>상단 자세히</h2>
-            <p class="lead">상단은 끝나는 날이 없는 상설 소그룹입니다. 격주로 만나 한 번에 두 사람씩 핫시트를 하면, 8명 상단 기준으로 두 달에 한 번 자기 차례가 돌아옵니다.</p>
+            <p class="lead">상단에서는 한 사람의 고민을 40분 동안 함께 들여다봅니다. 대면 모임에서는 두 명, 온라인 모임에서는 한 명이 주인공이 됩니다.</p>
           </div>
           <div class="sec-art">${scene('sangdan-online', { sizes: '(min-width: 900px) 400px, 100vw' })}</div>
         </div>
@@ -664,7 +477,7 @@ function jangnal(site, ctx) {
       <div class="wrap">
         <h2>다가오는 장날</h2>
         <div data-jangnal-list>
-          <div class="empty"><p>첫 장날 날짜를 정하고 있습니다. 아래 신청서에서 “다음 장날 알림만 받기”를 고르면 일정이 나오는 대로 문자로 알려 드립니다.</p></div>
+          <div class="empty"><p>다음 장날을 준비하고 있어요. 일정이 정해지면 문자로 알려드립니다.</p><a class="btn btn-primary" href="#apply">장날 알림 받기</a></div>
         </div>
       </div>
     </section>
@@ -729,7 +542,7 @@ function join(site, ctx) {
     forms: true,
     ...og('gaeeop'),
     graph: [breadcrumbLd(site, crumbs)],
-    body: `${head('가입 안내', '열정상회는 이미 자기 업을 하고 있는 사람들의 모임입니다. 가입은 연중 언제든 받고, 들어오면 그달 개업식에서 상단장과 길잡이를 만납니다.', crumbs,
+    body: `${head('가입 안내', '자기 일을 하는 분이라면 언제든 신청하세요. 가입비와 회비는 없어요. 15분 화상 인터뷰에서 하고 계신 일과 편한 시간대를 여쭙습니다.', crumbs,
       [['who', '누가 함께하나요'], ['fees', '회원 구분'], ['steps', '가입 절차'], ['faq', '자주 묻는 질문'], ['apply', '신청서']], 'gaeeop')}
 
     <section class="section" id="who">
@@ -1030,14 +843,21 @@ function journalIndex(site, ctx) {
 
     <section class="section">
       <div class="wrap">
-        ${postList(ctx.posts, 2)}
+        <div class="journal-search">
+          <label class="search-box"><span class="visually-hidden">상회보 검색</span><input type="search" placeholder="제목이나 키워드로 글 찾기" aria-controls="story-results"></label>
+          <div class="filters" role="group" aria-label="상회보 주제">
+            <button type="button" aria-pressed="true" data-category="">전체</button>${[...new Set(ctx.posts.map(p => p.category))].map(c => `<button type="button" data-category="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}
+          </div>
+        </div>
+        <div id="story-results">${postList(ctx.posts, 2)}</div>
+        <div class="no-results" hidden><p>조건에 맞는 글이 없어요.</p><button class="text-link" type="button">전체 글 보기</button></div>
         <p class="note">새 글은 <a href="/rss.xml">RSS</a>로도 받아 볼 수 있습니다.</p>
       </div>
     </section>
 
     <section class="section alt" id="topics">
       <div class="wrap">
-        <h2>주제별로 보기</h2>
+        <h2>주제별 글 목록</h2>
         <div class="topic-grid">${[...new Set(ctx.posts.map((p) => p.category))].map((c) => `
           <div>
             <h3>${esc(c)}</h3>

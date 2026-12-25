@@ -56,7 +56,7 @@ const applyForm = `
 const jangnalForm = `
     <section class="section form-section" id="apply" aria-labelledby="apply-title">
       <div class="wrap">
-        <h2 id="apply-title">장날 참가 신청</h2>
+        <h2 id="apply-title">장날 참가와 알림 신청</h2>
         <p class="lead">회원이 아니어도 신청할 수 있습니다. 날짜가 정해지지 않았다면 알림만 받아 두셔도 됩니다.</p>
         <div class="form-card">
           <form class="js-form" data-type="jangnal" novalidate>
@@ -78,8 +78,8 @@ const jangnalForm = `
             </div>
             <p class="form-error" role="alert"></p>
             <div class="form-submit">
-              <button class="btn btn-primary" type="submit">장날 신청 보내기</button>
-              <p class="note">신청을 받으면 장소와 시간을 문자로 다시 안내드립니다.</p>
+              <button class="btn btn-primary" type="submit">알림 신청하기</button>
+              <p class="note">선택한 일정에 맞춰 문자로 안내드립니다.</p>
             </div>
           </form>
         </div>
